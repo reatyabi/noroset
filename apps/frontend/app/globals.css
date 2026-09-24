@@ -1,0 +1,261 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Thin.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 100;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-ExtraLight.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 200;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Light.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 300;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Regular.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Medium.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-SemiBold.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 600;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Bold.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 700;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-ExtraBold.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 800;
+}
+
+@font-face {
+  font-family: "VazirmatnLocal";
+  src: url("/fonts/vazirmatn/Vazirmatn-Black.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 900;
+}
+
+@font-face {
+  font-family: "IRANYekan";
+  src: local("IRANYekan Regular"), local("IRANYekan-Regular"), url("/fonts/iranyekan/IRANYekan-Regular.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 400;
+}
+
+@font-face {
+  font-family: "IRANYekan";
+  src: local("IRANYekan Medium"), local("IRANYekan-Medium"), url("/fonts/iranyekan/IRANYekan-Medium.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 500;
+}
+
+@font-face {
+  font-family: "IRANYekan";
+  src: local("IRANYekan DemiBold"), local("IRANYekan-DemiBold"), url("/fonts/iranyekan/IRANYekan-DemiBold.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 600;
+}
+
+@font-face {
+  font-family: "IRANYekan";
+  src: local("IRANYekan Bold"), local("IRANYekan-Bold"), url("/fonts/iranyekan/IRANYekan-Bold.woff2") format("woff2");
+  font-display: swap;
+  font-style: normal;
+  font-weight: 700;
+}
+
+:root {
+  --font-brand: "IRANYekan", "VazirmatnLocal", "Vazirmatn", Tahoma, Arial, sans-serif;
+
+  --win-blue: #0f6cbd;
+  --win-blue-hover: #115ea3;
+  --win-blue-pressed: #0f548c;
+  --win-blue-soft: #d8ecff;
+  --win-neutral-0: #ffffff;
+  --win-neutral-10: #fafafa;
+  --win-neutral-20: #f5f5f5;
+  --win-neutral-30: #f0f0f0;
+  --win-neutral-40: #e0e0e0;
+  --win-neutral-50: #d1d1d1;
+  --win-neutral-60: #c8c8c8;
+  --win-neutral-70: #bdbdbd;
+  --win-neutral-80: #b3b3b3;
+  --win-neutral-90: #a6a6a6;
+  --win-neutral-100: #999999;
+  --win-neutral-110: #8a8a8a;
+  --win-neutral-120: #707070;
+  --win-neutral-130: #5c5c5c;
+  --win-neutral-140: #424242;
+  --win-neutral-150: #3d3d3d;
+  --win-neutral-160: #333333;
+  --win-neutral-170: #292929;
+  --win-neutral-180: #242424;
+  --win-neutral-190: #1f1f1f;
+  --win-neutral-200: #141414;
+  --win-neutral-210: #0a0a0a;
+
+  --tenant-bg: var(--win-neutral-190);
+  --tenant-bg-soft: var(--win-neutral-170);
+  --tenant-accent: var(--win-blue);
+  --tenant-accent-hover: var(--win-blue-hover);
+  --tenant-accent-pressed: var(--win-blue-pressed);
+  --tenant-accent-soft: color-mix(in srgb, var(--tenant-accent) 14%, var(--win-neutral-0));
+  --paper: var(--win-neutral-20);
+  --paper-muted: var(--win-neutral-30);
+  --tenant-ink: var(--win-neutral-180);
+  --glass-bg: rgb(255 255 255 / 78%);
+  --glass-border: rgb(255 255 255 / 62%);
+  --glass-bg-strong: rgb(255 255 255 / 92%);
+  --glass-bg-subtle: rgb(255 255 255 / 58%);
+
+  --background: var(--paper);
+  --foreground: var(--tenant-ink);
+  --card: var(--glass-bg);
+  --card-foreground: var(--tenant-ink);
+  --popover: var(--win-neutral-0);
+  --popover-foreground: var(--tenant-ink);
+  --primary: var(--tenant-accent);
+  --primary-foreground: var(--win-neutral-0);
+  --secondary: var(--win-neutral-30);
+  --secondary-foreground: var(--win-neutral-170);
+  --muted: var(--win-neutral-30);
+  --muted-foreground: #616161;
+  --accent: var(--tenant-accent);
+  --accent-foreground: var(--win-neutral-0);
+  --destructive: #b42318;
+  --border: rgb(36 36 36 / 12%);
+  --input: rgb(36 36 36 / 16%);
+  --ring: var(--tenant-accent);
+  --radius: 0.5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-island-compact: 0.5rem;
+  --radius-island-spatial: 0.625rem;
+  --radius-island-default: 0.75rem;
+  --radius-island-comfortable: 0.875rem;
+  --shadow-elevation-sm: 0 8px 28px rgb(36 36 36 / 8%);
+  --shadow-elevation-md: 0 20px 44px rgb(36 36 36 / 14%);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-brand);
+  --font-mono: ui-monospace, "Cascadia Code", "Roboto Mono", monospace;
+  --color-tenant-accent: var(--tenant-accent);
+  --color-tenant-accent-hover: var(--tenant-accent-hover);
+  --color-tenant-accent-pressed: var(--tenant-accent-pressed);
+  --color-tenant-accent-soft: var(--tenant-accent-soft);
+  --color-paper: var(--paper);
+  --color-paper-muted: var(--paper-muted);
+  --color-win-blue: var(--win-blue);
+  --color-win-blue-soft: var(--win-blue-soft);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-island-compact: var(--radius-island-compact);
+  --radius-island-spatial: var(--radius-island-spatial);
+  --radius-island-default: var(--radius-island-default);
+  --radius-island-comfortable: var(--radius-island-comfortable);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--tenant-bg);
+  color: var(--foreground);
+  font-family: var(--font-brand);
+}
+
+.paper-canvas {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 8px;
+  background: var(--paper);
+  box-shadow: 0 24px 64px rgb(0 0 0 / 18%);
+}
+
+.glass-island {
+  border: 1px solid var(--glass-border);
+  border-radius: var(--island-radius, var(--radius-island-default));
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-elevation-sm);
+  backdrop-filter: blur(16px);
+}
+
+.glass-focus {
+  transform: translateY(-0.25rem);
+  border-color: color-mix(in srgb, var(--tenant-accent) 45%, transparent);
+  box-shadow: var(--shadow-elevation-md), inset 0 0 0 1px color-mix(in srgb, var(--tenant-accent) 18%, transparent);
+}
+
+.noro-flow-canvas {
+  background-color: var(--paper);
+  background-image: radial-gradient(circle, rgb(36 36 36 / 12%) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--tenant-accent) 24%, transparent);
+}

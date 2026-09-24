@@ -1,0 +1,44 @@
+# Development-only database UI. It is managed by infra/scripts/dev.sh and
+# connects to the local dev Postgres service on the internal Docker network.
+services:
+  pgadmin:
+    image: dpage/pgadmin4:9.17
+    container_name: noroset_dev_pgadmin
+    env_file:
+      - ./env/pgadmin.env
+    environment:
+      PGADMIN_LISTEN_PORT: "5050"
+      PGADMIN_DISABLE_POSTFIX: "true"
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+      PGADMIN_CONFIG_ALLOW_SAVE_PASSWORD: "False"
+      PGADMIN_CONFIG_MAX_LOGIN_ATTEMPTS: "5"
+      PGADMIN_CONFIG_USER_INACTIVITY_TIMEOUT: "900"
+      PGADMIN_CONFIG_SHOW_GRAVATAR_IMAGE: "False"
+      # Direct access through SSH; no trusted HTTP forwarding proxies.
+      PGADMIN_CONFIG_PROXY_X_FOR_COUNT: "0"
+      PGADMIN_CONFIG_PROXY_X_PORT_COUNT: "0"
+    ports:
+      - "127.0.0.1:5050:5050"
+    volumes:
+      - noroset_pgadmin_data:/var/lib/pgadmin
+      - ../storage/run/pgadmin-servers.json:/pgadmin4/servers.json:ro
+    networks:
+      - noroset_internal
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:5050/misc/ping"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  noroset_pgadmin_data:

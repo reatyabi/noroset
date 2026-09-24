@@ -1,0 +1,97 @@
+name: ci
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  backend:
+    name: backend typecheck + build + smoke
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: noroset
+          POSTGRES_PASSWORD: noroset
+          POSTGRES_DB: noroset_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U noroset -d noroset_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://noroset:noroset@127.0.0.1:5432/noroset_db?schema=public
+      AUTH_TOKEN_SECRET: ci-auth-token-secret-min-32-chars!!
+      OTP_PEPPER: ci-otp-pepper
+      ZARINPAL_SANDBOX: "true"
+      ZARINPAL_MERCHANT_ID: "00000000-0000-0000-0000-000000000000"
+      MELIPAYAMAK_OTP_URL: https://example.invalid/otp
+      NODE_ENV: development
+      PORT: "4000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Use public npm registry in CI
+        run: |
+          echo 'registry=https://registry.npmjs.org/' > .npmrc
+          echo 'registry=https://registry.npmjs.org/' > apps/backend/.npmrc
+          echo 'registry=https://registry.npmjs.org/' > apps/frontend/.npmrc
+      - name: Install
+        run: npm ci
+      - name: Prisma generate + migrate
+        working-directory: apps/backend
+        run: |
+          npx prisma generate
+          npx prisma migrate deploy
+      - name: Typecheck
+        run: npm run typecheck -w noroset-backend
+      - name: Build
+        run: npm run build -w noroset-backend
+      - name: Start development backend
+        working-directory: apps/backend
+        run: |
+          npm run start:dev &
+          echo $! > /tmp/noroset-backend.pid
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4000/health >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo "backend failed to become healthy"
+          exit 1
+      - name: Smoke
+        run: BACKEND_URL=http://127.0.0.1:4000 npm run test:smoke -w noroset-backend
+      - name: Stop backend
+        if: always()
+        run: |
+          if [[ -f /tmp/noroset-backend.pid ]]; then kill "$(cat /tmp/noroset-backend.pid)" || true; fi
+
+  frontend:
+    name: frontend typecheck + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Use public npm registry in CI
+        run: |
+          echo 'registry=https://registry.npmjs.org/' > .npmrc
+          echo 'registry=https://registry.npmjs.org/' > apps/backend/.npmrc
+          echo 'registry=https://registry.npmjs.org/' > apps/frontend/.npmrc
+      - name: Install
+        run: npm ci
+      - name: Typecheck / build
+        working-directory: apps/frontend
+        run: |
+          if npm run | grep -q typecheck; then npm run typecheck; fi
+          npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

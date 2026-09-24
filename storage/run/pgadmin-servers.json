@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Noroset PostgreSQL (development)",
+      "Group": "Noroset",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "noroset_dev_db",
+      "Username": "noroset_dev_user",
+      "SSLMode": "prefer"
+    }
+  }
+}

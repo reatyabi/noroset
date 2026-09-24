@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/npm-debug.log*
+.git
+docs
+infra/env
+backups

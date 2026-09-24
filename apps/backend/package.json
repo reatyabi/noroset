@@ -1,0 +1,35 @@
+{
+  "name": "noroset-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "node dist/main.js",
+    "start:dev": "nest start --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "db:generate": "npm run db:generate -w @noroset/db",
+    "db:migrate": "npm run db:migrate -w @noroset/db",
+    "seed:dev-admin": "node ./scripts/seed-dev-super-admin.mjs",
+    "test:smoke": "node ./scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.1.27",
+    "@nestjs/core": "11.1.27",
+    "@nestjs/platform-express": "11.1.27",
+    "@nestjs/throttler": "6.5.0",
+    "@noroset/db": "*",
+    "@sentry/node": "^10.74.0",
+    "cookie-parser": "1.4.7",
+    "drizzle-orm": "^0.44.5",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "11.0.23",
+    "@nestjs/schematics": "11.1.0",
+    "@types/cookie-parser": "1.4.10",
+    "@types/node": "20.19.0",
+    "typescript": "5.9.3"
+  }
+}
+

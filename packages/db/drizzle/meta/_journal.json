@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1790190999235,
+      "tag": "0000_fast_ultragirl",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1790191216147,
+      "tag": "0001_triggers_and_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790193521473,
+      "tag": "0002_sparkling_xavin",
+      "breakpoints": true
+    }
+  ]
+}

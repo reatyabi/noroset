@@ -1,0 +1,25 @@
+services:
+  # Postgres runs in Docker for local dev. pgAdmin is layered in by
+  # infra/docker-compose.pgadmin.yml and managed by infra/scripts/dev.sh.
+  postgres:
+    image: postgres:16-alpine
+    container_name: noroset_dev_postgres
+    env_file:
+      - ./env/dev-postgres.env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - noroset_dev_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - noroset_internal
+networks:
+  # Shared dev network; pgAdmin reaches Postgres by the `postgres` hostname.
+  noroset_internal:
+    driver: bridge
+volumes:
+  noroset_dev_postgres_data:

@@ -1,0 +1,21 @@
+{
+  "name": "noroset",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/frontend",
+    "apps/backend",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:up": "bash infra/scripts/dev.sh up",
+    "dev:resume": "bash infra/scripts/dev.sh resume",
+    "dev:down": "bash infra/scripts/dev.sh down",
+    "dev:restart": "bash infra/scripts/dev.sh restart",
+    "dev:logs": "bash infra/scripts/dev.sh logs",
+    "dev:migrate": "bash infra/scripts/dev.sh migrate",
+    "dev:status": "bash infra/scripts/dev.sh status",
+    "typecheck:backend": "npm run typecheck -w noroset-backend",
+    "smoke:backend": "npm run test:smoke -w noroset-backend"
+  }
+}
