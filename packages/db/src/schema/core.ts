@@ -7,7 +7,7 @@
 import { boolean, check, date, index, integer, jsonb, numeric, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { catalogAgentBlueprints, platformUsers, tenants } from "./global.js";
-import { tenantIsolationPolicy } from "./common.js";
+import { tenantIsolationPolicy, tenantMembershipIsolationPolicy } from "./common.js";
 
 // ---------------------------------------------------------------------------
 // tenant_memberships — unified principal: human employees AND hired AI agents.
@@ -43,7 +43,7 @@ export const tenantMemberships = pgTable(
       "chk_unified_member_identity",
       sql`(${table.memberType} = 'HUMAN' and ${table.userId} is not null and ${table.agentBlueprintId} is null) or (${table.memberType} = 'AI_AGENT' and ${table.agentBlueprintId} is not null and ${table.userId} is null)`,
     ),
-    tenantIsolationPolicy(table.tenantId),
+    tenantMembershipIsolationPolicy(table.tenantId, table.userId),
   ],
 ).enableRLS();
 

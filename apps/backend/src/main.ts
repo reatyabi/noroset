@@ -21,6 +21,9 @@ async function bootstrap() {
   expressApp.set('trust proxy', 1);
 
   app.use(securityHeaders);
+  // Parse `req.cookies` for the `noroset_session` httpOnly cookie.
+  const cookieParser = require('cookie-parser') as typeof import('cookie-parser');
+  app.use(cookieParser());
   app.use(express.json({ limit: '8mb' }));
   app.use(express.urlencoded({ extended: true, limit: '8mb' }));
   const corsOrigin = process.env.CORS_ORIGIN;

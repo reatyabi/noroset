@@ -87,14 +87,29 @@ BEGIN
       EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY;', t);
       EXECUTE format('ALTER TABLE public.%I FORCE ROW LEVEL SECURITY;', t);
 
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_policies
-        WHERE schemaname = 'public' AND tablename = t AND policyname = 'tenant_isolation_policy'
-      ) THEN
-        EXECUTE format(
-          'CREATE POLICY tenant_isolation_policy ON public.%I USING (tenant_id = current_setting(''app.current_tenant'', true)::uuid);',
-          t
-        );
+      IF t = 'tenant_memberships' THEN
+        -- Memberships must be resolvable by user_id before the tenant is known
+        -- (login / session lookup), so allow tenant-scoped OR user-scoped access.
+        EXECUTE format('DROP POLICY IF EXISTS tenant_isolation_policy ON public.%I;', t);
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_policies
+          WHERE schemaname = 'public' AND tablename = t AND policyname = 'tenant_membership_policy'
+        ) THEN
+          EXECUTE format(
+            'CREATE POLICY tenant_membership_policy ON public.%I USING (tenant_id = current_setting(''app.current_tenant'', true)::uuid OR user_id = current_setting(''app.current_user_id'', true)::uuid);',
+            t
+          );
+        END IF;
+      ELSE
+        IF NOT EXISTS (
+          SELECT 1 FROM pg_policies
+          WHERE schemaname = 'public' AND tablename = t AND policyname = 'tenant_isolation_policy'
+        ) THEN
+          EXECUTE format(
+            'CREATE POLICY tenant_isolation_policy ON public.%I USING (tenant_id = current_setting(''app.current_tenant'', true)::uuid);',
+            t
+          );
+        END IF;
       END IF;
     END IF;
   END LOOP;

@@ -1,22 +1,19 @@
 /**
  * The `user` object every `/auth/*` response carries — mirrors
- * `AuthService.presentUser` on the backend.
+ * `AuthService` on the backend (user + tenant + membership context).
  */
 export type AuthUser = {
   userId: string;
-  username: string | null;
   email: string;
-  firstName: string | null;
-  lastName: string | null;
-  phoneNumber: string | null;
-  nationalId: string | null;
-  gender: string | null;
-  avatarUrl: string | null;
-  platformRole: string;
-  status: string;
-  preferences: Record<string, unknown>;
-  createdAt: string;
-  updatedAt: string;
+  phone: string | null;
+  fullName: string;
+  tenantId: string;
+  tenantSlug: string;
+  membershipId: string;
+  roleName: string;
+  permissions: Record<string, unknown>;
+  activeModules: string[];
+  shadowModules: string[];
 };
 
 export type AuthResponse = {
@@ -147,15 +144,14 @@ export function hasSessionCookie(): boolean {
 
 export const SESSION_COOKIE_NAME = "noroset_session";
 
-export function displayNameOf(user: Pick<AuthUser, "firstName" | "lastName" | "username" | "email"> | null) {
+export function displayNameOf(user: Pick<AuthUser, "fullName" | "email"> | null) {
   if (!user) return "";
-  const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-  if (fullName) return fullName;
-  return user.username ?? user.email;
+  return user.fullName || user.email;
 }
 
 export function platformRoleLabelOf(role: string | null | undefined) {
-  if (role === "super_admin") return "مدیر پلتفرم";
-  if (role === "user") return "کاربر";
+  if (role === "OWNER") return "مالک";
+  if (role === "ADMIN") return "مدیر";
+  if (role === "MEMBER") return "عضو";
   return role ?? "";
 }

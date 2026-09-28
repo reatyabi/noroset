@@ -29,3 +29,20 @@ export async function withTenantTransaction<T>(
     return callback(tx);
   });
 }
+
+/**
+ * User-scoped transaction wrapper for lookups that must happen *before* the
+ * tenant is known (e.g. resolving `tenant_memberships` by `user_id` during
+ * login). Sets only `app.current_user_id`, which the `tenant_membership_policy`
+ * on `tenant_memberships` ORs against the tenant check.
+ */
+export async function withUserLookupTransaction<T>(
+  db: Database,
+  userId: string,
+  callback: (tx: DbTransaction) => Promise<T>,
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT set_config('app.current_user_id', ${userId}, true)`);
+    return callback(tx);
+  });
+}
