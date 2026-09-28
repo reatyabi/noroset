@@ -5,21 +5,21 @@ import { Spinner } from "@/components/ui/spinner"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 touch-manipulation items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all duration-300 ease-out outline-none select-none hover:-translate-y-0.5 hover:shadow-md focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button relative inline-flex shrink-0 touch-manipulation items-center justify-center rounded-md border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-[var(--tenant-accent)] focus-visible:ring-3 focus-visible:ring-[color-mix(in_srgb,var(--tenant-accent)_32%,transparent)] disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 [&_svg]:order-first [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground hover:bg-primary/80 *:data-[slot=button-loading-indicator]:text-primary-foreground",
+          "bg-[var(--tenant-accent)] text-[var(--accent-foreground)] shadow-[0_10px_24px_color-mix(in_srgb,var(--tenant-accent)_22%,transparent)] hover:bg-[var(--tenant-accent-hover)] aria-expanded:bg-[var(--tenant-accent-pressed)] *:data-[slot=button-loading-indicator]:text-[var(--accent-foreground)]",
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground *:data-[slot=button-loading-indicator]:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-[color-mix(in_srgb,var(--tenant-accent)_28%,var(--border))] bg-background text-[var(--tenant-accent)] hover:bg-[var(--tenant-accent-soft)] hover:text-[var(--tenant-accent-hover)] aria-expanded:bg-[var(--tenant-accent-soft)] aria-expanded:text-[var(--tenant-accent-pressed)] *:data-[slot=button-loading-indicator]:text-[var(--tenant-accent)] dark:bg-input/30 dark:hover:bg-[var(--tenant-accent-soft)]",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground *:data-[slot=button-loading-indicator]:text-secondary-foreground",
+          "bg-[var(--tenant-accent-soft)] text-[var(--tenant-accent)] hover:bg-[color-mix(in_srgb,var(--tenant-accent)_20%,var(--paper))] hover:text-[var(--tenant-accent-hover)] aria-expanded:bg-[color-mix(in_srgb,var(--tenant-accent)_22%,var(--paper))] aria-expanded:text-[var(--tenant-accent-pressed)] *:data-[slot=button-loading-indicator]:text-[var(--tenant-accent)]",
         ghost:
-          "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground *:data-[slot=button-loading-indicator]:text-foreground dark:hover:bg-muted/50",
+          "text-[var(--tenant-accent)] hover:bg-[var(--tenant-accent-soft)] hover:text-[var(--tenant-accent-hover)] aria-expanded:bg-[var(--tenant-accent-soft)] aria-expanded:text-[var(--tenant-accent-pressed)] *:data-[slot=button-loading-indicator]:text-[var(--tenant-accent)] dark:hover:bg-[var(--tenant-accent-soft)]",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 *:data-[slot=button-loading-indicator]:text-destructive dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
-        link: "border-transparent bg-transparent text-primary underline-offset-4 shadow-none hover:translate-y-0 hover:bg-transparent hover:shadow-none hover:underline *:data-[slot=button-loading-indicator]:text-primary",
+        link: "border-transparent bg-transparent text-[var(--tenant-accent)] underline-offset-4 shadow-none hover:bg-transparent hover:text-[var(--tenant-accent-hover)] hover:underline *:data-[slot=button-loading-indicator]:text-[var(--tenant-accent)]",
       },
       size: {
         default:

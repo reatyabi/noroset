@@ -1,0 +1,39 @@
+import type { DbTransaction, SecurityContext } from '@noroset/db';
+
+export type DomainEventType =
+  | 'form.submitted'
+  | 'record.mutated'
+  | 'flow.stage_entered'
+  | 'goal.kpi_drifted';
+
+export interface DomainEvent<TPayload> {
+  type: DomainEventType;
+  ctx: SecurityContext;
+  payload: TPayload;
+}
+
+type EventHandler = (event: DomainEvent<unknown>, tx: DbTransaction) => Promise<void>;
+
+/**
+ * In-process ACID event dispatcher. Cross-module chains execute synchronously
+ * inside the same PostgreSQL transaction — no external message brokers.
+ * Spoke modules MUST communicate through this bus, never via direct imports
+ * of another spoke's services or tables.
+ */
+class InProcessEventBus {
+  private handlers: Map<DomainEventType, EventHandler[]> = new Map();
+
+  register(type: DomainEventType, handler: EventHandler): void {
+    const existing = this.handlers.get(type) ?? [];
+    this.handlers.set(type, [...existing, handler]);
+  }
+
+  async dispatch(event: DomainEvent<unknown>, tx: DbTransaction): Promise<void> {
+    const listeners = this.handlers.get(event.type) ?? [];
+    for (const handler of listeners) {
+      await handler(event, tx);
+    }
+  }
+}
+
+export const domainEventBus = new InProcessEventBus();

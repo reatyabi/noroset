@@ -1,0 +1,14 @@
+# مسدود کردن تمام مستندات قدیمی پروژه به جز ARCHITECTURE.md
+docs/
+**/*.md
+!ARCHITECTURE.md
+!.clinerules/*.md
+# جلوگیری از مصرف توکن روی فایل‌های قفل و بیلد
+node_modules/
+.next/
+dist/
+build/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+drizzle/meta/

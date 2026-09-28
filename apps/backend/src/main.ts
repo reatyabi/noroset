@@ -1,10 +1,6 @@
 import { Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 import { NestFactory } from '@nestjs/core';
-// `esModuleInterop` is off in this project's tsconfig, so a default import
-// here would compile to `.default` and crash at runtime against the plain
-// CommonJS `cookie-parser` export — use `import = require` instead.
-import cookieParser = require('cookie-parser');
 import { AppModule } from './app.module';
 import { getBuildInfo } from './common/build-info';
 import { securityHeaders } from './common/security-headers';
@@ -18,7 +14,7 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
   app.useGlobalFilters(new SentryExceptionFilter());
 
-  // Behind Nginx: trust X-Forwarded-* so Throttler and logs see the real client IP.
+  // Behind Nginx: trust X-Forwarded-* so logs see the real client IP.
   const expressApp = app.getHttpAdapter().getInstance() as {
     set: (key: string, value: unknown) => void;
   };
@@ -27,13 +23,9 @@ async function bootstrap() {
   app.use(securityHeaders);
   app.use(express.json({ limit: '8mb' }));
   app.use(express.urlencoded({ extended: true, limit: '8mb' }));
-  app.use(cookieParser());
   const corsOrigin = process.env.CORS_ORIGIN;
   if (corsOrigin) {
     const origins = corsOrigin.split(',').map((value) => value.trim()).filter(Boolean);
-    // `credentials: true` is required for the shared session cookie to be
-    // sent/accepted on cross-origin requests (e.g. api.noroset.com called
-    // directly instead of through a same-host `/api` proxy).
     app.enableCors({ origin: origins.length === 1 ? origins[0] : origins, credentials: true });
   }
   const port = Number(process.env.PORT ?? 4100);

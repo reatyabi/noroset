@@ -33,7 +33,7 @@ export function AuthShell({
 }: AuthShellProps) {
   return (
     <div className={cn("w-full max-w-md", className)}>
-      <Card density="comfortable" className="shadow-[0_28px_80px_rgb(36_36_36/14%)] [--card-spacing:--spacing(6)] hover:translate-y-0 hover:shadow-[0_28px_80px_rgb(36_36_36/14%)]">
+      <Card className="shadow-[0_28px_80px_rgb(36_36_36/14%)] [--card-spacing:--spacing(6)] hover:translate-y-0 hover:shadow-[0_28px_80px_rgb(36_36_36/14%)]">
         <CardHeader className="items-center text-center">
           <Link href="/" className="mb-2 inline-flex items-center gap-2 text-lg font-black text-foreground">
             <span className="grid size-9 place-items-center rounded-md bg-primary text-primary-foreground">

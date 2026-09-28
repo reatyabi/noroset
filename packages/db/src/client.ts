@@ -15,3 +15,7 @@ export function createDatabase(databaseUrl = process.env.DATABASE_URL) {
 }
 
 export type Database = ReturnType<typeof createDatabase>["db"];
+
+/** Transaction handle passed to `withTenantTransaction` callbacks. */
+export type DbTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+

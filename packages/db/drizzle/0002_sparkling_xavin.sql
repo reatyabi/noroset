@@ -1,1 +1,0 @@
-CREATE POLICY "ns_business_members_self_read" ON "ns_business_members" AS PERMISSIVE FOR SELECT TO public USING ("ns_business_members"."user_id" = nullif(current_setting('app.user_id', true), '')::uuid);

@@ -1,6 +1,5 @@
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
-import { Public } from './auth/public.decorator';
 import { getBuildInfo } from './common/build-info';
 import { DatabaseService } from './database/database.service';
 
@@ -8,7 +7,6 @@ import { DatabaseService } from './database/database.service';
 export class AppController {
   constructor(private readonly databaseService: DatabaseService) {}
 
-  @Public()
   @Get('health')
   async health() {
     const started = Date.now();

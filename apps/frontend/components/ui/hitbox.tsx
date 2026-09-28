@@ -39,7 +39,7 @@ const hitboxVariants = cva(
         full: "after:rounded-full",
       },
       debug: {
-        true: "after:border after:border-dashed after:border-red-500 after:bg-red-500/20",
+        true: "after:border after:border-dashed after:border-destructive after:bg-destructive/20",
         false: "",
       },
     },

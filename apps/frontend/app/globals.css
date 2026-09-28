@@ -164,6 +164,7 @@
   --accent: var(--tenant-accent);
   --accent-foreground: var(--win-neutral-0);
   --destructive: #b42318;
+  --success: var(--tenant-accent);
   --border: rgb(36 36 36 / 12%);
   --input: rgb(36 36 36 / 16%);
   --ring: var(--tenant-accent);
@@ -177,6 +178,15 @@
   --radius-island-comfortable: 0.875rem;
   --shadow-elevation-sm: 0 8px 28px rgb(36 36 36 / 8%);
   --shadow-elevation-md: 0 20px 44px rgb(36 36 36 / 14%);
+
+  --sidebar: var(--glass-bg-strong);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--tenant-accent-soft);
+  --sidebar-accent-foreground: var(--primary);
+  --sidebar-border: var(--glass-border);
+  --sidebar-ring: var(--ring);
 }
 
 @theme inline {
@@ -195,6 +205,7 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -215,6 +226,14 @@
   --radius-island-spatial: var(--radius-island-spatial);
   --radius-island-default: var(--radius-island-default);
   --radius-island-comfortable: var(--radius-island-comfortable);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
 }
 
 * {
