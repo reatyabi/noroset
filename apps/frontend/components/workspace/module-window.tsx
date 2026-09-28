@@ -1,10 +1,9 @@
-import { Sparkles } from "lucide-react";
-
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 import { MicaWindow } from "./mica-window";
 import { moduleBySlug } from "./modules";
+import { AgentHireDialog } from "./agent-hire";
 
 /**
  * Generic module window body demonstrating the mandatory `empty` state (DS §7):
@@ -25,13 +24,7 @@ export function ModuleWindow({ slug }: { slug: string }) {
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Button>ایجاد دستی</Button>
-            <button
-              type="button"
-              className="ai-pill-badge inline-flex items-center gap-1.5 rounded-full border border-violet-300 bg-gradient-to-r from-blue-100 via-violet-100 to-pink-100 px-3 py-1.5 text-xs font-semibold text-violet-950 transition-all duration-300 ease-out hover:-translate-y-0.5 dark:border-violet-500/40 dark:from-blue-900/40 dark:via-violet-900/40 dark:to-pink-900/40 dark:text-violet-200"
-            >
-              <Sparkles className="size-3.5" aria-hidden="true" />
-              استخدام ایجنت از مارکت‌پلیس
-            </button>
+            <AgentHireDialog />
           </div>
         </CardContent>
       </Card>

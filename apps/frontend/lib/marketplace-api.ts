@@ -1,0 +1,48 @@
+import { getJson, postJson } from "@/lib/auth-client";
+
+/** A catalog blueprint summary as returned by `GET /marketplace/blueprints`. */
+export type BlueprintSummary = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  requiredModules: string[];
+  allowedTools: string[];
+  version: string;
+  createdAt: string;
+};
+
+export type BlueprintsResponse = {
+  items: BlueprintSummary[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+/** Result of `POST /marketplace/hire/:slug`. */
+export type HireResult = {
+  membershipId: string;
+  provisioned: {
+    goals: number;
+    tables: number;
+    flows: number;
+    forms: number;
+    triggers: number;
+  };
+  activatedModules: string[];
+  shadowModules: string[];
+};
+
+export function listBlueprints(params?: { category?: string; page?: number; limit?: number }) {
+  const q = new URLSearchParams();
+  if (params?.category) q.set("category", params.category);
+  if (params?.page) q.set("page", String(params.page));
+  if (params?.limit) q.set("limit", String(params.limit));
+  const qs = q.toString();
+  return getJson<BlueprintsResponse>(`/marketplace/blueprints${qs ? `?${qs}` : ""}`);
+}
+
+export function hireAgent(slug: string) {
+  return postJson<HireResult>(`/marketplace/hire/${slug}`, {});
+}

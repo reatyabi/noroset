@@ -14,7 +14,7 @@ DO $$
 BEGIN
   -- Convert norolink_logs to partitioned table if it doesn't exist or was created as a regular table ('r')
   IF to_regclass('public.norolink_logs') IS NOT NULL AND
-     (SELECT relkind FROM pg_class WHERE oid = 'public.norolink_logs'::regclass) = 'r' THEN
+     (SELECT relkind FROM pg_class WHERE oid = to_regclass('public.norolink_logs')) = 'r' THEN
     DROP TABLE public.norolink_logs CASCADE;
   END IF;
 
@@ -40,7 +40,7 @@ BEGIN
 
   -- Convert ai_audit_logs to partitioned table if it doesn't exist or was created as a regular table ('r')
   IF to_regclass('public.ai_audit_logs') IS NOT NULL AND
-     (SELECT relkind FROM pg_class WHERE oid = 'public.ai_audit_logs'::regclass) = 'r' THEN
+     (SELECT relkind FROM pg_class WHERE oid = to_regclass('public.ai_audit_logs')) = 'r' THEN
     DROP TABLE public.ai_audit_logs CASCADE;
   END IF;
 

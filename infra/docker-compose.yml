@@ -2,7 +2,7 @@ services:
   # Postgres runs in Docker for local dev. pgAdmin is layered in by
   # infra/docker-compose.pgadmin.yml and managed by infra/scripts/dev.sh.
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: noroset_dev_postgres
     env_file:
       - ./env/dev-postgres.env
