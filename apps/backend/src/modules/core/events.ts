@@ -25,6 +25,16 @@ export interface RecordMutatedPayload {
   version: number;
 }
 
+/** Payload of `goal.kpi_drifted` — dispatched by NoroReport when a strategic goal drifts. */
+export interface GoalKpiDriftedPayload {
+  goalId: string;
+  driftStatus: 'AT_RISK' | 'OFF_TRACK';
+  currentValue: string;
+  targetValue: string;
+  bottleneckModule: string;
+  bottleneckEntityId: string;
+}
+
 export interface DomainEvent<TPayload> {
   type: DomainEventType;
   ctx: SecurityContext;

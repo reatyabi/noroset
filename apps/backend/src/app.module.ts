@@ -9,6 +9,8 @@ import { NoroFormModule } from './modules/noroform/noroform.module';
 import { NoroDataModule } from './modules/norodata/norodata.module';
 import { NoroFlowModule } from './modules/noroflow/noroflow.module';
 import { NoroFileModule } from './modules/norofile/norofile.module';
+import { NoroLinkModule } from './modules/norolink/norolink.module';
+import { NoroReportModule } from './modules/nororeport/nororeport.module';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { NoroFileModule } from './modules/norofile/norofile.module';
     NoroDataModule,
     NoroFlowModule,
     NoroFileModule,
+    NoroLinkModule,
+    NoroReportModule,
   ],
   controllers: [AppController],
   providers: [
