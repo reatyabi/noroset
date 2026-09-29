@@ -25,6 +25,17 @@ import { tenantMemberships } from "./core.js";
 import { tenants } from "./global.js";
 import { bytea, tenantIsolationPolicy } from "./common.js";
 
+/**
+ * Unified AI Credit wallet shape stored in `ai_tenant_settings.credit_config`.
+ * The central tenant pool deducted by automated triggers.
+ */
+export interface CreditConfig {
+  /** Remaining spendable credits. */
+  balance: number;
+  /** Initial grant used for reprovisioning / trial resets. */
+  starterCredits: number;
+}
+
 // ---------------------------------------------------------------------------
 // ai_tenant_settings — AI privacy mode, BYOK key, token budget.
 // ---------------------------------------------------------------------------
@@ -40,6 +51,18 @@ export const aiTenantSettings = pgTable(
     localLlmEndpoint: text("local_llm_endpoint"),
     encryptedByokKey: bytea("encrypted_byok_key"),
     piiRedactionRules: jsonb("pii_redaction_rules").$type<string[]>().notNull().default(["NATIONAL_ID", "IBAN", "PHONE"]),
+    /**
+     * Unified AI Credit wallet — the central tenant credit pool that automated
+     * triggers (`ON_CAPTURE`, `ON_STAGE_ENTER`, `ON_KPI_DRIFT`) deduct from.
+     * `balance` is the live remaining credit, `starterCredits` is the initial
+     * grant (reprovisioning / trial resets). Specialized agents require a
+     * minimum balance (`minCreditRequired`) before running, with 3 free trial
+     * runs exempt from the multiplier deduction. See ARCHITECTURE.md §Credit.
+     */
+    creditConfig: jsonb("credit_config")
+      .$type<CreditConfig>()
+      .notNull()
+      .default({ balance: 500, starterCredits: 500 }),
     monthlyTokenLimit: bigint("monthly_token_limit", { mode: "number" }).notNull().default(1000000),
     tokensUsedThisMonth: bigint("tokens_used_this_month", { mode: "number" }).notNull().default(0),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),

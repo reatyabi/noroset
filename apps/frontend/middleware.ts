@@ -16,9 +16,6 @@ const WORKSPACE_PREFIXES = [
   "/nororeport",
 ];
 
-/** Routes that a signed-in user should not see again. */
-const GUEST_ONLY_PREFIXES = ["/auth"];
-
 function matches(pathname: string, prefixes: string[]): boolean {
   return prefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 }
@@ -43,6 +40,10 @@ function n8lSubdomainSlug(host: string): string | null {
  *   *presence*-checked here (the edge runtime cannot verify the HMAC or hit the
  *   database); the backend still validates the token on every API call, which
  *   remains the real authorization boundary.
+ * - `/auth` is always reachable, even when a session cookie is present, so the
+ *   login/register page can be opened independently (account switching, or
+ *   recovery from a stale cookie). The page itself surfaces a "continue to
+ *   workspace" affordance when a live session exists.
  */
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -70,10 +71,6 @@ export function middleware(request: NextRequest) {
     // Preserve the original destination so the wizard can bounce the user back.
     loginUrl.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(loginUrl);
-  }
-
-  if (hasSession && matches(pathname, GUEST_ONLY_PREFIXES)) {
-    return NextResponse.redirect(new URL("/norocore", request.url));
   }
 
   return NextResponse.next();

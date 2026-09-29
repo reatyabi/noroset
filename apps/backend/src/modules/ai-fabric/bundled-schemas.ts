@@ -58,7 +58,34 @@ export const bundledTriggerSchema = z.object({
   executionMode: z.enum(["EMPLOYEE_BOUNDED", "WORKFLOW_HANDOFF"]).default("EMPLOYEE_BOUNDED"),
 });
 
+/**
+ * Offering & credit model for a marketplace blueprint (Unified AI Credit
+ * Multiplier). `offeringType` classifies how the agent is consumed;
+ * `creditMultiplier` is the `kx` cost applied to AI actions; `minCreditRequired`
+ * is the minimum central wallet balance (`ai_tenant_settings.credit_config.balance`)
+ * before the agent may run; `trialRuns` is the number of free multiplier-exempt
+ * runs granted on hire.
+ */
+export const offeringTypeSchema = z.enum([
+  "STANDALONE_TOOL",
+  "ADVISORY_AGENT",
+  "TASK_AGENT",
+  "MANAGEMENT_SYSTEM",
+]);
+
+export const offeringSchema = z.object({
+  offeringType: offeringTypeSchema.default("STANDALONE_TOOL"),
+  creditMultiplier: z.number().min(1).max(5).default(1),
+  minCreditRequired: z.number().nonnegative().default(0),
+  trialRuns: z.number().int().nonnegative().default(3),
+});
+
+export type OfferingType = z.infer<typeof offeringTypeSchema>;
+export type Offering = z.infer<typeof offeringSchema>;
+
 export const bundledSchemasSchema = z.object({
+  /** Offering / credit metadata — stored as a top-level key of `bundled_schemas`. */
+  offering: offeringSchema.optional(),
   goals: z.array(bundledGoalSchema).default([]),
   tables: z.array(bundledTableSchema).default([]),
   flows: z.array(bundledFlowSchema).default([]),

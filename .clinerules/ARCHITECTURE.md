@@ -24,6 +24,26 @@ Noroset operates on a four-pillar closed-loop business management philosophy:
 
 ---
 
+### 1.2. NoroFile — Free Base Organizational Drive (Read-Only Viewer)
+
+`NoroFile` (`/norofile` inside `(workspace)`) is a **free core utility** (not one of the 5 paid spokes) available to every tenant by default:
+
+- **Read-only `.norodata` viewer** — lists every `norodata_tables` row, including `is_shadow = true` tables created by a standalone `NoroForm` tenant. Records render read-only; there is no inline editing, advanced filtering, or bulk export.
+- **Organizational documents** — files stored in `ai_knowledge_chunks` (Zone 4) surfaced as the tenant's organizational knowledge library (searchable by the Advisory Agent).
+- **Upgrade gate** — editing, advanced filtering, and bulk export are locked behind upgrading to `NoroData`. The single CTA "ارتقا به NoroData برای ویرایش" calls `POST /norodata/activate`, which adds `NORODATA` to `tenants.active_modules` and flips every `norodata_tables.is_shadow = false` for the tenant (zero data migration).
+
+### 1.3. Unified AI Credit & Multiplier Model
+
+| Concept | Rule |
+| :--- | :--- |
+| **Base `NoroAI` (active by default)** | Every tenant starts with initial starter credits in `ai_tenant_settings.credit_config` (`{ balance, starterCredits }`, default 500). General Skills (Voice-to-Form, Basic OCR, doc summary, natural-language table filter) run at **`1x`**. |
+| **Specialized Agents & Management Systems** | Carry a `creditMultiplier` (**`2x`–`5x`**) stored in `catalog_agent_blueprints.bundled_schemas.offering`. Require a **minimum wallet balance** (`minCreditRequired`) before running — **no separate activation fee**. The first **3 runs are free** (`trialRuns`, tracked per hired agent in `tenant_memberships.agent_config.offering.trialRunsRemaining`). |
+| **Dual-Channel Credit RBAC** | **Automated triggers** (`ON_CAPTURE`, `ON_STAGE_ENTER`, `ON_KPI_DRIFT`) deduct from the **central tenant pool** (`ai_tenant_settings.credit_config.balance`). **Interactive user AI actions** check the **per-member quota** in `tenant_memberships.permissions`: `aiTierAccess` (`'NONE' \| 'GENERAL_ONLY' \| 'SPECIFIED_AGENTS'`), `monthlyCreditLimit`, `creditsUsedThisMonth`. |
+
+The `CreditMeterService` (`apps/backend/src/modules/ai-fabric/credit-meter.service.ts`) enforces the `1x` vs `kx` deduction and the dual-channel check inside `withTenantTransaction` (no external queues, no new tables).
+
+---
+
 ## 2. TECH STACK & MONOREPO DIRECTORY STRUCTURE
 
 - **Database:** Single PostgreSQL 16+ instance with `pgcrypto` (encryption at rest) and `pgvector` (isolated semantic & episodic AI memory).
@@ -41,6 +61,7 @@ apps/
 ├── backend/src/modules/
 │   ├── core/                  # Zone 1 & 2: Tenancy, Unified RBAC (rbac.ts), In-Process Event Bus (events.ts), Job Queue
 │   ├── ai-fabric/             # Zone 4: Agent Bootstrapper, Dual-Mode AI Gateway, pgvector RAG, Self-Learning Feedback Loop
+│   ├── norofile/              # Free Core Utility: Read-Only .norodata Drive + Org Documents
 │   ├── noroform/              # Spoke 1: Dynamic JSONB Form Engine, Voice/Vision Capture
 │   ├── norodata/              # Spoke 2: Hybrid SQL+JSONB Entity Storage (Active & Shadow Tables)
 │   ├── noroflow/              # Spoke 3: Workflow Engine, Unified Inbox (Human & Agent Tasks), SLA Tracker
@@ -433,6 +454,7 @@ CREATE TABLE ai_tenant_settings (
     local_llm_endpoint TEXT,
     encrypted_byok_key BYTEA,
     pii_redaction_rules JSONB NOT NULL DEFAULT '["NATIONAL_ID", "IBAN", "PHONE"]'::jsonb,
+    credit_config JSONB NOT NULL DEFAULT '{"balance":500,"starterCredits":500}'::jsonb,
     monthly_token_limit BIGINT NOT NULL DEFAULT 1000000,
     tokens_used_this_month BIGINT NOT NULL DEFAULT 0,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

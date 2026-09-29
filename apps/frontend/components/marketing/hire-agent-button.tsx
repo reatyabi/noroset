@@ -5,7 +5,8 @@ import { Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
-import { ApiError, hasSessionCookie } from "@/lib/auth-client";
+import { hasLiveSession } from "@/lib/auth-api";
+import { ApiError } from "@/lib/auth-client";
 import { hireAgent } from "@/lib/marketplace-api";
 
 /**
@@ -21,13 +22,14 @@ export function HireAgentButton({ slug }: { slug: string }) {
 
   async function onClick() {
     setMessage(null);
-    if (!hasSessionCookie()) {
-      router.push("/auth?mode=password&next=%2Fmarketplace");
-      return;
-    }
     setLoading(true);
     setIsError(false);
     try {
+      // `noroset_session` is httpOnly, so probe the backend instead of document.cookie.
+      if (!(await hasLiveSession())) {
+        router.push("/auth?mode=password&next=%2Fmarketplace");
+        return;
+      }
       await hireAgent(slug);
       setMessage("ایجنت با موفقیت استخدام شد. در حال انتقال به فضای کاری…");
       setTimeout(() => router.push("/norocore"), 900);

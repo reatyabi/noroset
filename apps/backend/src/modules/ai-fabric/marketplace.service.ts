@@ -13,9 +13,9 @@ import {
   type SecurityContext,
 } from "@noroset/db";
 import { DatabaseService } from "../../database/database.service";
-import { bundledSchemasSchema } from "./bundled-schemas";
+import { bundledSchemasSchema, offeringSchema, type Offering } from "./bundled-schemas";
 
-/** Lightweight listing shape — excludes heavy `bundled_schemas` / `base_system_prompt`. */
+/** Lightweight listing shape — excludes heavy `base_system_prompt`. */
 const LISTING_FIELDS = {
   id: catalogAgentBlueprints.id,
   slug: catalogAgentBlueprints.slug,
@@ -25,6 +25,14 @@ const LISTING_FIELDS = {
   allowedTools: catalogAgentBlueprints.allowedTools,
   version: catalogAgentBlueprints.version,
   createdAt: catalogAgentBlueprints.createdAt,
+  bundledSchemas: catalogAgentBlueprints.bundledSchemas,
+};
+
+const DEFAULT_OFFERING: Offering = {
+  offeringType: "STANDALONE_TOOL",
+  creditMultiplier: 1,
+  minCreditRequired: 0,
+  trialRuns: 3,
 };
 
 @Injectable()
@@ -47,13 +55,21 @@ export class MarketplaceService {
       .where(where);
     const total = Number(totalRow?.count ?? 0);
 
-    const items = await this.db
+    const rows = await this.db
       .select(LISTING_FIELDS)
       .from(catalogAgentBlueprints)
       .where(where)
       .orderBy(desc(catalogAgentBlueprints.createdAt))
       .limit(limit)
       .offset((page - 1) * limit);
+
+    const items = rows.map((row) => {
+      const { bundledSchemas, ...rest } = row;
+      const rawOffering = (bundledSchemas as Record<string, unknown> | null)?.offering;
+      const parsed = offeringSchema.safeParse(rawOffering);
+      const offering: Offering = parsed.success ? parsed.data : DEFAULT_OFFERING;
+      return { ...rest, offering };
+    });
 
     return {
       items,
@@ -74,6 +90,9 @@ export class MarketplaceService {
     if (!blueprint) throw new NotFoundException("ایجنت موردنظر یافت نشد.");
 
     const bundled = bundledSchemasSchema.parse(blueprint.bundledSchemas ?? {});
+    const offering = offeringSchema.safeParse(bundled.offering).success
+      ? (offeringSchema.parse(bundled.offering) as Offering)
+      : DEFAULT_OFFERING;
 
     return this.databaseService.withTenantTransaction(ctx, async (tx) => {
       // Idempotency: refuse to re-hire an already-active agent of this blueprint.
@@ -103,7 +122,16 @@ export class MarketplaceService {
         displayName: blueprint.title,
         roleName: "AI_AGENT",
         permissions: blueprint.defaultPermissions,
-        agentConfig: { blueprintSlug: blueprint.slug, version: blueprint.version },
+        agentConfig: {
+          blueprintSlug: blueprint.slug,
+          version: blueprint.version,
+          offering: {
+            offeringType: offering.offeringType,
+            creditMultiplier: offering.creditMultiplier,
+            minCreditRequired: offering.minCreditRequired,
+            trialRunsRemaining: offering.trialRuns,
+          },
+        },
       });
 
       // 2) Strategic goals.

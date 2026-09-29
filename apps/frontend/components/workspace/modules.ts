@@ -3,6 +3,7 @@ import {
   BarChart3,
   Database,
   FileText,
+  FolderOpen,
   GitBranch,
   LayoutDashboard,
   Link2,
@@ -10,6 +11,7 @@ import {
 
 export type ModuleSlug =
   | "norocore"
+  | "norofile"
   | "noroform"
   | "norodata"
   | "noroflow"
@@ -34,6 +36,14 @@ export const MODULES: ModuleMeta[] = [
     icon: LayoutDashboard,
     badgeClass: "bg-zinc-600",
     href: "/norocore",
+  },
+  {
+    slug: "norofile",
+    title: "نوروفایل",
+    description: "فایل‌داریو سازمانی: مشاهده‌خوانی جداول و اسناد (رایگان).",
+    icon: FolderOpen,
+    badgeClass: "bg-amber-600",
+    href: "/norofile",
   },
   {
     slug: "noroform",

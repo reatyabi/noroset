@@ -136,14 +136,6 @@ export function clearAuthSession() {
   window.dispatchEvent(new CustomEvent("noroset-auth-changed"));
 }
 
-/** Reads the raw session cookie value (browser only) — used by client-side guards. */
-export function hasSessionCookie(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.cookie.split("; ").some((entry) => entry.startsWith(`${SESSION_COOKIE_NAME}=`));
-}
-
-export const SESSION_COOKIE_NAME = "noroset_session";
-
 export function displayNameOf(user: Pick<AuthUser, "fullName" | "email"> | null) {
   if (!user) return "";
   return user.fullName || user.email;

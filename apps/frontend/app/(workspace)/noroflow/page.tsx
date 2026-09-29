@@ -1,5 +1,5 @@
-import { ModuleWindow } from "@/components/workspace/module-window";
+import { NoroFlowView } from "@/components/workspace/noroflow-view";
 
 export default function NoroFlowPage() {
-  return <ModuleWindow slug="noroflow" />;
+  return <NoroFlowView />;
 }

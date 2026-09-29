@@ -1,5 +1,5 @@
-import { ModuleWindow } from "@/components/workspace/module-window";
+import { NoroCoreView } from "@/components/workspace/norocore-view";
 
 export default function NoroCorePage() {
-  return <ModuleWindow slug="norocore" />;
+  return <NoroCoreView />;
 }

@@ -6,6 +6,25 @@ export type DomainEventType =
   | 'flow.stage_entered'
   | 'goal.kpi_drifted';
 
+/** Payload of `form.submitted` — dispatched by NoroForm, handled by NoroData/NoroFlow. */
+export interface FormSubmittedPayload {
+  submissionId: string;
+  schemaId: string;
+  linkedTableId: string | null;
+  linkedFlowId: string | null;
+  submissionPayload: Record<string, unknown>;
+  captureChannel: 'WEB' | 'VOICE_AI' | 'VISION_OCR' | 'API';
+  submittedByMembershipId: string | null;
+}
+
+/** Payload of `record.mutated` — dispatched by NoroData after a record write. */
+export interface RecordMutatedPayload {
+  recordId: string;
+  tableId: string;
+  sourceSubmissionId: string | null;
+  version: number;
+}
+
 export interface DomainEvent<TPayload> {
   type: DomainEventType;
   ctx: SecurityContext;

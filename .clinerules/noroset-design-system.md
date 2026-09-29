@@ -60,7 +60,7 @@ Each of the 3 isolated surfaces supports both **Light (`.light`)** and **Dark (`
   - **Layer 2 (Internal Solid Cards):** Functional sections inside a module window sit on elevated solid `<Card />` layers (`win11-card`), and nested items sit on `win11-nested-card`.
 - **Identity Discipline (Google Workspace + M365 Hybrid):**
   - **Unified Primary Action:** All primary buttons across all 5 modules use a single unified blue (`#0B57D0` in light, `#3B82F6` in dark) so semantic status colors never clash.
-  - **Module Differentiation:** Strictly via colored module logo badges in the window titlebar and taskbar (`NoroForm`: `bg-purple-600`, `NoroData`: `bg-emerald-600`, `NoroFlow`: `bg-sky-600`, `NoroLink` Studio: `bg-teal-600`, `NoroReport`: `bg-indigo-600`).
+  - **Module Differentiation:** Strictly via colored module logo badges in the window titlebar and taskbar (`NoroCore`: `bg-zinc-600`, `NoroFile`: `bg-amber-600` (free core utility), `NoroForm`: `bg-purple-600`, `NoroData`: `bg-emerald-600`, `NoroFlow`: `bg-sky-600`, `NoroLink` Studio: `bg-teal-600`, `NoroReport`: `bg-indigo-600`).
   - **Tenant Differentiation:** Render tenant logo and name (`tenants.branding_tokens`) strictly inside the Top Desktop Suite Bar pill.
 
 | Token Role (`workspace`) | Light Mode (`.light`) Classes / Values | Dark Mode (`.dark`) Classes / Values |
@@ -75,6 +75,11 @@ Each of the 3 isolated surfaces supports both **Light (`.light`)** and **Dark (`
 | **Full-Template Alert: Danger** | `bg-rose-500/15 border-rose-500/40 border-s-4 border-s-rose-600 text-rose-950` | `dark:bg-rose-500/20 dark:border-rose-500/40 border-s-4 border-s-rose-500 dark:text-rose-100` |
 | **Full-Template Alert: Warning (`NEEDS_HUMAN_REVIEW`)** | `bg-amber-500/15 border-amber-500/40 border-s-4 border-s-amber-500 text-amber-950` | `dark:bg-amber-500/20 dark:border-amber-500/40 border-s-4 border-s-amber-400 dark:text-amber-100` |
 | **Full-Template Alert: Success** | `bg-emerald-500/15 border-emerald-500/40 border-s-4 border-s-emerald-600 text-emerald-950` | `dark:bg-emerald-500/20 dark:border-emerald-500/40 border-s-4 border-s-emerald-500 dark:text-emerald-100` |
+
+#### NoroFile (Read-Only Drive) & NoroCore (Credit Dashboard)
+
+- **`NoroFile` (`/norofile`) — free core utility.** Renders `.norodata` tables (both `is_shadow=true` shadow tables and active tables) in **Read-Only mode** plus organizational documents from `ai_knowledge_chunks`. Editing, advanced filtering, and bulk export are disabled. When any shadow table exists, surface a **`disabled`/`shadow-locked`** amber alert with the single Unified Primary CTA **"ارتقا به NoroData برای ویرایش"** (calls `POST /norodata/activate`).
+- **`NoroCore` (`/norocore`) — credit wallet hub.** Displays the central AI credit wallet balance (`ai_tenant_settings.credit_config`), the list of hired AI agents with their `creditMultiplier`/`minCreditRequired`, per-member Credit RBAC (`aiTierAccess`, `monthlyCreditLimit`, `creditsUsedThisMonth`), and the Advisory Agent chat (via `@persianlabsui/message`). All balances/amounts use `tabular-nums`.
 
 ### 3.2 Surface 2: Public Marketing Website (`data-surface="marketing"` — `app/(marketing)`)
 - **Zero OS Chrome:** NEVER render Windows 11 wallpapers, window titlebars (`— □ ✕`), or taskbars.

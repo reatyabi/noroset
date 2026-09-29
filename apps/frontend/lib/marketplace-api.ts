@@ -1,5 +1,18 @@
 import { getJson, postJson } from "@/lib/auth-client";
 
+export type OfferingType =
+  | "STANDALONE_TOOL"
+  | "ADVISORY_AGENT"
+  | "TASK_AGENT"
+  | "MANAGEMENT_SYSTEM";
+
+export type Offering = {
+  offeringType: OfferingType;
+  creditMultiplier: number;
+  minCreditRequired: number;
+  trialRuns: number;
+};
+
 /** A catalog blueprint summary as returned by `GET /marketplace/blueprints`. */
 export type BlueprintSummary = {
   id: string;
@@ -10,6 +23,7 @@ export type BlueprintSummary = {
   allowedTools: string[];
   version: string;
   createdAt: string;
+  offering: Offering;
 };
 
 export type BlueprintsResponse = {

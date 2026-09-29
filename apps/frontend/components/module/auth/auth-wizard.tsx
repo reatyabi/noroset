@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { loginWithPassword, register } from "@/lib/auth-api";
 import { writeAuthSession } from "@/lib/auth-client";
 import { validatePassword } from "@/lib/auth-input-utils";
+import { useLogout, useSession } from "@/hooks/use-session";
 import { AuthLayout } from "./auth-layout";
 import { AuthShell } from "./auth-shell";
 
@@ -24,6 +25,11 @@ export function AuthWizard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = useMemo(() => safeNext(searchParams.get("next")), [searchParams]);
+
+  // A live session no longer force-redirects away from `/auth`; instead we offer
+  // an explicit shortcut back to the workspace while keeping the form usable.
+  const { user, authenticated, refresh } = useSession();
+  const { signOut, pending: signingOut } = useLogout();
 
   const [mode, setMode] = useState<Mode>(searchParams.get("mode") === "register" ? "register" : "login");
   const [email, setEmail] = useState("");
@@ -58,6 +64,12 @@ export function AuthWizard() {
   function continueToWorkspace() {
     router.push(next);
     router.refresh();
+  }
+
+  /** Clears the session then re-reads `/auth/me` so the signed-in notice disappears. */
+  async function switchAccount() {
+    await signOut();
+    await refresh();
   }
 
   function handleLoginSubmit(event: FormEvent<HTMLFormElement>) {
@@ -105,6 +117,29 @@ export function AuthWizard() {
           </Button>
         }
       >
+        {authenticated ? (
+          <div className="flex flex-col gap-3 rounded-md border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm leading-6">
+            <p>
+              شما از قبل وارد شده‌اید
+              {user?.fullName ? <> به‌عنوان «{user.fullName}»</> : null}. برای ادامه به فضای کاری
+              بروید یا با حساب دیگری وارد شوید.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" disabled={signingOut} onClick={continueToWorkspace}>
+                ادامه به فضای کاری
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                loading={signingOut}
+                onClick={() => void switchAccount()}
+              >
+                ورود با حساب دیگر
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {mode === "login" ? (
           <form className="flex flex-col gap-5" onSubmit={handleLoginSubmit}>
             <div className="flex flex-col gap-2">

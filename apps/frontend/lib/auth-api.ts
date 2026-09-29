@@ -27,6 +27,23 @@ export function getSession(accessToken?: string) {
   return getJson<AuthUser>("/auth/me", accessToken);
 }
 
+/**
+ * Authoritative client-side session probe.
+ *
+ * `noroset_session` is an `httpOnly` cookie, so `document.cookie` can never see
+ * it — the only reliable check is asking the backend (`GET /auth/me`), which
+ * answers 401 when there is no live session. Use this before client-side
+ * actions that must be authenticated (e.g. hiring a marketplace agent).
+ */
+export async function hasLiveSession(): Promise<boolean> {
+  try {
+    await getSession();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function logout() {
   return postJson<{ message: string }>("/auth/logout", {});
 }
