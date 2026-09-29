@@ -2,6 +2,7 @@ import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/co
 import { randomUUID } from 'node:crypto';
 import { and, eq, or } from 'drizzle-orm';
 import {
+  aiTenantSettings,
   platformUsers,
   tenantMemberships,
   tenants,
@@ -18,7 +19,14 @@ const OWNER_PERMISSIONS: Record<string, unknown> = {
   scopes: ['*'],
   modules: {},
   data_sensitivity_clearance: 'INTERNAL',
+  aiTierAccess: 'SPECIFIED_AGENTS',
+  monthlyCreditLimit: 1000,
+  creditsUsedThisMonth: 0,
 };
+
+/** Every new tenant's central AI wallet (DS §1.3: starter credits, default 500). */
+const STARTER_CREDIT_CONFIG = { balance: 500, starterCredits: 500 } as const;
+
 
 function slugify(value: string): string {
   const base =
@@ -85,8 +93,16 @@ export class AuthService {
           roleName: 'OWNER',
           permissions: OWNER_PERMISSIONS,
         });
+
+        // Real wallet row from day one, so the credit meter can charge the
+        // central pool instead of relying on the read-side 500 fallback.
+        await tx.insert(aiTenantSettings).values({
+          tenantId: tenant.id,
+          creditConfig: { ...STARTER_CREDIT_CONFIG },
+        });
       },
     );
+
 
     return this.buildSession({
       userId: user.id,
@@ -137,6 +153,62 @@ export class AuthService {
     return this.buildSession({
       userId: user.id,
       email: user.email ?? "",
+      phone: user.phone ?? null,
+      fullName: user.fullName,
+      tenantId: tenant.id,
+      tenantSlug: tenant.slug,
+      membershipId: membership.id,
+      roleName: membership.roleName,
+      permissions: membership.permissions,
+      activeModules: tenant.activeModules,
+      shadowModules: tenant.shadowModules,
+    });
+  }
+
+  /**
+   * Switches the active tenant (`سازمان` or `فضای کاری`) within the same login.
+   *
+   * Verifies that the caller holds an ACTIVE `HUMAN` membership in the target
+   * tenant — any organization OR child workspace of any business they belong to
+   * — then issues a fresh session token bound to that membership so every
+   * subsequent RLS-scoped request runs against the new tenant.
+   */
+  async switchWorkspace(ctx: SecurityContext, userId: string, targetTenantId: string): Promise<SessionResult> {
+    const membership = await withUserLookupTransaction(this.db, userId, async (tx) => {
+      const rows = await tx
+        .select()
+        .from(tenantMemberships)
+        .where(
+          and(
+            eq(tenantMemberships.tenantId, targetTenantId),
+            eq(tenantMemberships.userId, userId),
+            eq(tenantMemberships.memberType, 'HUMAN'),
+          ),
+        )
+        .limit(1);
+      return rows[0];
+    });
+
+    if (!membership || membership.status !== 'ACTIVE') {
+      throw new UnauthorizedException('دسترسی به این فضای کاری برای شما مجاز نیست.');
+    }
+
+    const [user] = await this.db.select().from(platformUsers).where(eq(platformUsers.id, userId)).limit(1);
+    if (!user || !user.isActive) throw new UnauthorizedException('نشست نامعتبر است.');
+
+    const [tenant] = await this.db.select().from(tenants).where(eq(tenants.id, targetTenantId)).limit(1);
+    if (!tenant) throw new UnauthorizedException('فضای کاری معتبری یافت نشد.');
+    if (tenant.status === 'SUSPENDED') {
+      throw new UnauthorizedException('این فضای کاری غیرفعال شده است.');
+    }
+
+    // The old actor id belongs to the previous tenant; the new token is the
+    // authority from here on (and is written back into the cookie by the caller).
+    void ctx;
+
+    return this.buildSession({
+      userId: user.id,
+      email: user.email ?? '',
       phone: user.phone ?? null,
       fullName: user.fullName,
       tenantId: tenant.id,

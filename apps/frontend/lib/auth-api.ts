@@ -48,4 +48,15 @@ export function logout() {
   return postJson<{ message: string }>("/auth/logout", {});
 }
 
+/**
+ * Switches the active organization/workspace (`tenants.parent_tenant_id` tree).
+ *
+ * The backend verifies an ACTIVE human membership in the target tenant and
+ * re-issues the `noroset_session` cookie, so callers only need to persist the
+ * returned `user` locally (`writeAuthSession`) and refresh server components.
+ */
+export function switchWorkspace(tenantId: string) {
+  return postJson<AuthResponse>("/auth/switch-workspace", { tenantId });
+}
+
 

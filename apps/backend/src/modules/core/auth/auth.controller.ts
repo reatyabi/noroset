@@ -3,19 +3,8 @@ import type { Response } from 'express';
 import { AuthService } from './auth.service';
 import { parseLoginBody, parseRegisterBody } from './dto';
 import { AuthenticatedRequest, SESSION_COOKIE_NAME, SessionGuard } from './session.guard';
-
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-
-function cookieOptions(): Record<string, unknown> {
-  return {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    path: '/',
-    maxAge: SEVEN_DAYS_MS,
-    ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
-  };
-}
+import { clearCookieOptions, setSessionCookie } from './cookie';
+import { parseSwitchWorkspaceBody } from '../tenancy/dto';
 
 @Controller('auth')
 export class AuthController {
@@ -24,7 +13,7 @@ export class AuthController {
   @Post('register')
   async register(@Body() raw: unknown, @Res({ passthrough: true }) res: Response) {
     const session = await this.authService.register(parseRegisterBody(raw));
-    res.cookie(SESSION_COOKIE_NAME, session.accessToken, cookieOptions());
+    setSessionCookie(res, session.accessToken);
     return session;
   }
 
@@ -32,17 +21,35 @@ export class AuthController {
   @HttpCode(200)
   async login(@Body() raw: unknown, @Res({ passthrough: true }) res: Response) {
     const session = await this.authService.login(parseLoginBody(raw));
-    res.cookie(SESSION_COOKIE_NAME, session.accessToken, cookieOptions());
+    setSessionCookie(res, session.accessToken);
+    return session;
+  }
+
+  /** Switches the active organization/workspace and re-issues the session cookie. */
+  @Post('switch-workspace')
+  @UseGuards(SessionGuard)
+  @HttpCode(200)
+  async switchWorkspace(
+    @Body() raw: unknown,
+    @Req() req: AuthenticatedRequest,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { tenantId } = parseSwitchWorkspaceBody(raw);
+    const session = await this.authService.switchWorkspace(
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      req.securityContext!,
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      req.session!.userId,
+      tenantId,
+    );
+    setSessionCookie(res, session.accessToken);
     return session;
   }
 
   @Post('logout')
   @HttpCode(200)
   async logout(@Res({ passthrough: true }) res: Response) {
-    res.clearCookie(SESSION_COOKIE_NAME, {
-      path: '/',
-      ...(process.env.COOKIE_DOMAIN ? { domain: process.env.COOKIE_DOMAIN } : {}),
-    });
+    res.clearCookie(SESSION_COOKIE_NAME, clearCookieOptions());
     return { message: 'با موفقیت خارج شدید.' };
   }
 

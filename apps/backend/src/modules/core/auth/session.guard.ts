@@ -7,6 +7,8 @@ export const SESSION_COOKIE_NAME = 'noroset_session';
 
 export interface AuthenticatedRequest extends Request {
   securityContext?: SecurityContext;
+  /** Verified session identity — the raw `sub`/`userId`/`tenantId` from the JWT. */
+  session?: { membershipId: string; userId: string; tenantId: string };
 }
 
 function readCookie(req: Request, name: string): string | undefined {
@@ -45,6 +47,7 @@ export class SessionGuard implements CanActivate {
     const payload = verifySessionToken(token);
     if (!payload) throw new UnauthorizedException('نشست نامعتبر است.');
     request.securityContext = { tenantId: payload.tenantId, actorMembershipId: payload.sub };
+    request.session = { membershipId: payload.sub, userId: payload.userId, tenantId: payload.tenantId };
     return true;
   }
 }

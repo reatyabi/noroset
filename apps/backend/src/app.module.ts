@@ -4,6 +4,7 @@ import { AppController } from './app.controller';
 import { RequestLoggingInterceptor } from './common/request-logging.interceptor';
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/core/auth/auth.module';
+import { TenancyModule } from './modules/core/tenancy/tenancy.module';
 import { AiFabricModule } from './modules/ai-fabric/ai-fabric.module';
 import { NoroFormModule } from './modules/noroform/noroform.module';
 import { NoroDataModule } from './modules/norodata/norodata.module';
@@ -16,6 +17,7 @@ import { NoroReportModule } from './modules/nororeport/nororeport.module';
   imports: [
     DatabaseModule,
     AuthModule,
+    TenancyModule,
     AiFabricModule,
     NoroFormModule,
     NoroDataModule,
