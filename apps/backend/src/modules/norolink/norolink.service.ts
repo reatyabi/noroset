@@ -11,6 +11,13 @@ import {
 } from "@noroset/db";
 import { DatabaseService } from "../../database/database.service";
 import { domainEventBus, type FormSubmittedPayload } from "../core/events";
+import {
+  deriveTrackingCode,
+  parseFieldsSchema,
+  parseMultimodalConfig,
+  validateSubmission,
+  type DigitalReceipt,
+} from "../noroform/form-fields";
 
 const ZERO_UUID = "00000000-0000-0000-0000-000000000000";
 
@@ -173,9 +180,19 @@ export class NoroLinkService {
             title: noroformSchemas.title,
             fieldsSchema: noroformSchemas.fieldsSchema,
             validationRules: noroformSchemas.validationRules,
+            multimodalConfig: noroformSchemas.multimodalConfig,
           })
           .from(noroformSchemas)
-          .where(and(eq(noroformSchemas.tenantId, tenant.id), eq(noroformSchemas.status, "PUBLISHED")))
+          .where(
+            and(
+              eq(noroformSchemas.tenantId, tenant.id),
+              eq(noroformSchemas.status, "PUBLISHED"),
+              // `visibility` lives inside the existing `multimodal_config` JSONB.
+              // Forms explicitly marked INTERNAL are never exposed on n8l; legacy
+              // rows without a visibility key stay public for backward compat.
+              sql`coalesce(${noroformSchemas.multimodalConfig} ->> 'visibility', 'PUBLIC_N8L') <> 'INTERNAL'`,
+            ),
+          )
           .orderBy(noroformSchemas.createdAt),
     );
 
@@ -188,11 +205,22 @@ export class NoroLinkService {
       name: tenant.name,
       brandingTokens: branding,
       n8l,
-      forms,
+      forms: forms.map((form) => {
+        const config = parseMultimodalConfig(form.multimodalConfig);
+        return {
+          id: form.id,
+          title: form.title,
+          fieldsSchema: parseFieldsSchema(form.fieldsSchema),
+          validationRules: form.validationRules,
+          multimodalConfig: config,
+          voiceAiEnabled: config.voiceAiEnabled,
+          visionOcrEnabled: config.visionOcrEnabled,
+        };
+      }),
     };
   }
 
-  async submitPublicForm(tenantSlug: string, schemaId: string, raw: unknown) {
+  async submitPublicForm(tenantSlug: string, schemaId: string, raw: unknown): Promise<DigitalReceipt> {
     const body = (raw ?? {}) as Record<string, unknown>;
     const submissionPayload =
       body.submissionPayload && typeof body.submissionPayload === "object"
@@ -215,6 +243,10 @@ export class NoroLinkService {
         const [schema] = await tx
           .select({
             id: noroformSchemas.id,
+            title: noroformSchemas.title,
+            fieldsSchema: noroformSchemas.fieldsSchema,
+            multimodalConfig: noroformSchemas.multimodalConfig,
+            status: noroformSchemas.status,
             createdByMembershipId: noroformSchemas.createdByMembershipId,
             linkedTableId: noroformSchemas.linkedTableId,
             linkedFlowId: noroformSchemas.linkedFlowId,
@@ -224,14 +256,31 @@ export class NoroLinkService {
           .limit(1);
         if (!schema) throw new NotFoundException("فرم موردنظر یافت نشد.");
 
+        // Zero-auth surface: only PUBLISHED forms that are not INTERNAL may be hit.
+        const config = parseMultimodalConfig(schema.multimodalConfig);
+        if (schema.status !== "PUBLISHED" || config.visibility === "INTERNAL") {
+          throw new NotFoundException("این فرم در دسترس عمومی نیست.");
+        }
+
+        const fields = parseFieldsSchema(schema.fieldsSchema);
+        const { errors, normalized } = validateSubmission(fields, submissionPayload);
+        if (errors.length > 0) {
+          throw new BadRequestException({
+            message: errors.map((e) => e.message).join(" "),
+            fieldErrors: errors,
+          });
+        }
+
         const submissionId = randomUUID();
+        const submittedAt = new Date();
         await tx.insert(noroformSubmissions).values({
           id: submissionId,
           tenantId: tenant.id,
           schemaId: schema.id,
           submittedByMembershipId: null,
-          submissionPayload,
+          submissionPayload: normalized,
           captureChannel: "WEB",
+          createdAt: submittedAt,
         });
 
         const event: { type: "form.submitted"; ctx: SecurityContext; payload: FormSubmittedPayload } = {
@@ -242,7 +291,7 @@ export class NoroLinkService {
             schemaId: schema.id,
             linkedTableId: schema.linkedTableId ?? null,
             linkedFlowId: schema.linkedFlowId ?? null,
-            submissionPayload,
+            submissionPayload: normalized,
             captureChannel: "WEB",
             submittedByMembershipId: null,
           },
@@ -251,7 +300,6 @@ export class NoroLinkService {
 
         const [created] = await tx
           .select({
-            id: noroformSubmissions.id,
             createdRecordId: noroformSubmissions.createdRecordId,
             spawnedFlowInstanceId: noroformSubmissions.spawnedFlowInstanceId,
           })
@@ -261,8 +309,12 @@ export class NoroLinkService {
 
         return {
           submissionId,
+          trackingCode: deriveTrackingCode(submissionId, submittedAt),
+          submittedAt: submittedAt.toISOString(),
           createdRecordId: created?.createdRecordId ?? null,
+          formTitle: schema.title,
           spawnedFlowInstanceId: created?.spawnedFlowInstanceId ?? null,
+          captureChannel: "WEB",
         };
       },
     );

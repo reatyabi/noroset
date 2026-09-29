@@ -1,10 +1,14 @@
 import { getApiUrl } from "@/lib/auth-client";
+import type { FormField, FormMultimodalConfig } from "@/lib/noroform-api";
 
 export type N8lPublicForm = {
   id: string;
   title: string;
-  fieldsSchema: unknown[];
+  fieldsSchema: FormField[];
   validationRules: Record<string, unknown>;
+  multimodalConfig: FormMultimodalConfig;
+  voiceAiEnabled: boolean;
+  visionOcrEnabled: boolean;
 };
 
 export type N8lLinkItem = {
@@ -24,10 +28,15 @@ export type N8lLinkBox = {
   forms: N8lPublicForm[];
 };
 
-export type SubmitResult = {
+/** Digital receipt identical to the workspace submit route. */
+export type N8lSubmitReceipt = {
   submissionId: string;
+  trackingCode: string;
+  submittedAt: string;
   createdRecordId: string | null;
+  formTitle: string;
   spawnedFlowInstanceId: string | null;
+  captureChannel: "WEB" | "VOICE_AI" | "VISION_OCR" | "API";
 };
 
 /** Server-safe fetch of the public link-box (works in RSC and client). */
@@ -42,7 +51,7 @@ export async function submitN8lPublicForm(
   tenantSlug: string,
   schemaId: string,
   submissionPayload: Record<string, unknown>,
-): Promise<SubmitResult> {
+): Promise<N8lSubmitReceipt> {
   const res = await fetch(`${getApiUrl()}/public/n8l/${tenantSlug}/forms/${schemaId}/submit`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -53,5 +62,6 @@ export async function submitN8lPublicForm(
     const message = Array.isArray(payload.message) ? payload.message.join("، ") : payload.message;
     throw new Error(message || "ارسال فرم با خطا روبه‌رو شد.");
   }
-  return payload as SubmitResult;
+  return payload as N8lSubmitReceipt;
 }
+
