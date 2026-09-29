@@ -22,7 +22,9 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export function NoroFlowView() {
-  const module = moduleBySlug("noroflow");
+  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
+  const currentModule = moduleBySlug("noroflow");
+
   const [tasks, setTasks] = useState<NoroFlowTask[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,9 @@ export function NoroFlowView() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   async function review(task: NoroFlowTask, approved: boolean) {
@@ -73,7 +77,7 @@ export function NoroFlowView() {
   }
 
   return (
-    <MicaWindow module={module}>
+    <MicaWindow module={currentModule}>
       <div className="flex flex-col gap-4">
         {error && (
           <div className="rounded-lg border-s-4 border-s-rose-600 bg-rose-500/15 p-4 text-rose-950 dark:bg-rose-500/20 dark:text-rose-100" aria-live="assertive">

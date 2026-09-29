@@ -14,6 +14,12 @@ import {
 import { DatabaseService } from "../../database/database.service";
 import { domainEventBus, type FormSubmittedPayload } from "../core/events";
 import {
+  DEFAULT_CLASSIFICATION,
+  parseColumns,
+  readColumnsSchema,
+  writeColumnsSchema,
+} from "../norodata/schema";
+import {
   DEFAULT_MULTIMODAL_CONFIG,
   deriveTrackingCode,
   parseFieldsSchema,
@@ -189,10 +195,27 @@ export class NoroFormService {
         body.linkedTableId !== undefined ? body.linkedTableId : existing.linkedTableId;
 
       if (targetTableId) {
+        // Preserve the table's organizational classification wrapper
+        // (`__classification`) while re-syncing the column definitions, so a
+        // form edit never wipes `sensitivityLevel` / `domainCategory` /
+        // `aiIndexEnabled` / `aiContextNote` set in the NoroData Studio.
+        const [existingTable] = await tx
+          .select({ columnsSchema: norodataTables.columnsSchema })
+          .from(norodataTables)
+          .where(
+            and(eq(norodataTables.id, targetTableId), eq(norodataTables.tenantId, ctx.tenantId)),
+          )
+          .limit(1);
+
+        const { __classification } = readColumnsSchema(existingTable?.columnsSchema);
+
         await tx
           .update(norodataTables)
           .set({
-            columnsSchema: toColumnSchema(nextFields),
+            columnsSchema: writeColumnsSchema(
+              parseColumns(toColumnSchema(nextFields)),
+              __classification,
+            ) as unknown as unknown[],
             ...(body.title ? { name: body.title.slice(0, 150) } : {}),
           })
           .where(
@@ -395,7 +418,12 @@ export class NoroFormService {
       tenantId: ctx.tenantId,
       createdByMembershipId: ctx.actorMembershipId,
       name: input.title.slice(0, 150),
-      columnsSchema: toColumnSchema(input.fieldsSchema),
+      // Wrapper shape with the classification header, so a form-created table
+      // is immediately classifiable / AI-ready in the NoroData Studio.
+      columnsSchema: writeColumnsSchema(
+        parseColumns(toColumnSchema(input.fieldsSchema)),
+        DEFAULT_CLASSIFICATION,
+      ) as unknown as unknown[],
       viewsConfig: [],
       isShadow,
       visibilityScope: "*",

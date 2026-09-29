@@ -254,7 +254,7 @@ export function PlateInput({
       data-slot="plate-input"
       data-complete={complete ? "" : undefined}
       data-disabled={disabled ? "" : undefined}
-      aria-invalid={invalid || undefined}
+      data-invalid={invalid ? "" : undefined}
       onClick={handleGroupClick}
       className={cn(
         "h-fit w-fit gap-1 bg-background p-1.5 select-none dark:bg-background",

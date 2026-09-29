@@ -21,7 +21,9 @@ import {
 import { activateNoroData } from "@/lib/norodata-api";
 
 export function NoroFileView() {
-  const module = moduleBySlug("norofile");
+  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
+  const currentModule = moduleBySlug("norofile");
+
   const [tables, setTables] = useState<NoroFileTable[]>([]);
   const [documents, setDocuments] = useState<NoroFileDocument[]>([]);
   const [records, setRecords] = useState<Record<string, NoroFileRecord[]>>({});
@@ -46,7 +48,9 @@ export function NoroFileView() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   async function openTable(id: string) {
@@ -77,7 +81,7 @@ export function NoroFileView() {
   const shadowTables = tables.filter((t) => t.isShadow);
 
   return (
-    <MicaWindow module={module}>
+    <MicaWindow module={currentModule}>
       <div className="flex flex-col gap-4">
         {error && (
           <div className="rounded-lg border-s-4 border-s-rose-600 bg-rose-500/15 p-4 text-rose-950 dark:bg-rose-500/20 dark:text-rose-100" aria-live="assertive">

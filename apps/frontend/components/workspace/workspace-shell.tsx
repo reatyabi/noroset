@@ -56,7 +56,9 @@ function DesktopSuiteBar() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   const orgs = hierarchy?.organizations ?? [];

@@ -46,7 +46,9 @@ export function tierLabel(tier: string): string {
 
 
 export function NoroCoreView() {
-  const module = moduleBySlug("norocore");
+  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
+  const currentModule = moduleBySlug("norocore");
+
   const router = useRouter();
   const [wallet, setWallet] = useState<CreditWallet | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,7 +110,9 @@ export function NoroCoreView() {
 
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   const activeOrg =
@@ -205,7 +209,7 @@ export function NoroCoreView() {
   }
 
   return (
-    <MicaWindow module={module}>
+    <MicaWindow module={currentModule}>
       <div className="flex flex-col gap-4">
         {error && (
           <div className="rounded-lg border-s-4 border-s-rose-600 bg-rose-500/15 p-4 text-rose-950 dark:bg-rose-500/20 dark:text-rose-100" aria-live="assertive">

@@ -304,6 +304,7 @@ function DurationPicker({
       clampField(Number(hoursText), maxHours) !==
       clampField(value.hours, maxHours)
     ) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- controlled→internal text sync
       setHoursText(fieldText(value, "hours"))
     }
     if (

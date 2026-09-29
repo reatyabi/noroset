@@ -26,7 +26,9 @@ import {
 const PROTOCOLS = ["REST_API", "WEBHOOK", "MCP_SERVER", "IRAN_ACCOUNTING"];
 
 export function NoroLinkView() {
-  const module = moduleBySlug("norolink");
+  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
+  const currentModule = moduleBySlug("norolink");
+
   const tenantSlug = readAuthSession()?.tenantSlug ?? "";
 
   const [endpoints, setEndpoints] = useState<NoroLinkEndpoint[]>([]);
@@ -66,7 +68,9 @@ export function NoroLinkView() {
   }, [tenantSlug]);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   async function loadOlder() {
@@ -105,7 +109,7 @@ export function NoroLinkView() {
   }
 
   return (
-    <MicaWindow module={module}>
+    <MicaWindow module={currentModule}>
       <div className="flex flex-col gap-4">
         {error && (
           <div

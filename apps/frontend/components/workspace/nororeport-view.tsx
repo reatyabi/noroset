@@ -33,7 +33,9 @@ const STATUS_BADGE: Record<string, string> = {
 };
 
 export function NoroReportView() {
-  const module = moduleBySlug("nororeport");
+  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
+  const currentModule = moduleBySlug("nororeport");
+
   const [data, setData] = useState<ReportOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -53,7 +55,9 @@ export function NoroReportView() {
   }, []);
 
   useEffect(() => {
-    void load();
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   async function simulate(goalId: string) {
@@ -85,7 +89,7 @@ export function NoroReportView() {
   }
 
   return (
-    <MicaWindow module={module}>
+    <MicaWindow module={currentModule}>
       <div className="flex flex-col gap-4">
         {error && (
           <div
