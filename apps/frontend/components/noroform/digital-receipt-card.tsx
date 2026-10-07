@@ -67,13 +67,13 @@ export function DigitalReceiptCard({
         {!readOnlyLinks && receipt.createdRecordId && (
           <>
             <a
-              href="/norofile"
+              href="/file"
               className="inline-flex min-h-9 items-center rounded-lg border border-emerald-700/40 px-3 text-xs font-semibold hover:bg-emerald-500/10"
             >
               مشاهده در نوروفایل
             </a>
             <a
-              href="/norodata"
+              href="/data"
               className="inline-flex min-h-9 items-center rounded-lg border border-emerald-700/40 px-3 text-xs font-semibold hover:bg-emerald-500/10"
             >
               ویرایش در نورودیتا

@@ -2,7 +2,7 @@ import Image from "next/image";
 import { ArrowLeft, Database, FileText, GitBranch, ShieldCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { HeroActions } from "@/components/marketing/hero-actions";
 import {
   Card,
   CardContent,
@@ -52,15 +52,7 @@ export default function Home() {
             <p className="mt-5 max-w-lg text-base leading-8 text-muted-foreground sm:text-lg">
               فرایند، فرم و داده‌های سازمان را در یک فضای کاری یکپارچه طراحی، اجرا و پایش کنید.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button size="lg">
-                شروع همکاری
-                <ArrowLeft data-icon="inline-end" className="size-4" />
-              </Button>
-              <Button variant="outline" size="lg" className="bg-white dark:bg-zinc-900">
-                مشاهده پلتفرم
-              </Button>
-            </div>
+            <HeroActions />
             <div className="mt-8 flex items-center gap-2 text-sm text-muted-foreground">
               <ShieldCheck className="size-4 text-[var(--tenant-accent)]" aria-hidden="true" />
               معماری چندمستاجری و کنترل مستقل هویت هر سازمان

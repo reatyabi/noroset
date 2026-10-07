@@ -60,3 +60,32 @@ export function listBlueprints(params?: { category?: string; page?: number; limi
 export function hireAgent(slug: string) {
   return postJson<HireResult>(`/marketplace/hire/${slug}`, {});
 }
+
+// ---------------------------------------------------------------------------
+// Marketplace & 1-Click Templates (Vertical Slice 13)
+// ---------------------------------------------------------------------------
+
+/** A storefront-facing global template (ACTIVE only) with its included counts. */
+export type StorefrontTemplate = {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  icon: string;
+  includes: { tables: number; forms: number; flows: number };
+};
+
+/** Result of `POST /marketplace/templates/:id/install` (the Deployment Engine). */
+export type InstallTemplateResult = {
+  templateId: string;
+  installed: { tables: number; forms: number; flows: number };
+  tableIds: string[];
+};
+
+export function listWorkspaceTemplates() {
+  return getJson<StorefrontTemplate[]>("/marketplace/templates");
+}
+
+export function installTemplate(id: string) {
+  return postJson<InstallTemplateResult>(`/marketplace/templates/${id}/install`, {});
+}

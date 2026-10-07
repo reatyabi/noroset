@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CreateTableDialog } from "@/components/norodata/create-table-dialog";
 import { RecordDetailDrawer } from "@/components/norodata/record-detail-drawer";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
+import { useRealtimeSubscription } from "@/components/workspace/realtime-provider";
 import { ApiError } from "@/lib/auth-client";
 import { persianNumber } from "@/lib/noroform-format";
 import { numberToPersianWords } from "@/lib/number-to-persian-words";
@@ -69,8 +69,6 @@ function tomanWords(value: number): string {
  * with Grid / Kanban / AI & Classification / Column-design views.
  */
 export function NoroDataView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("norodata");
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -107,7 +105,7 @@ export function NoroDataView() {
   function setView(next: StudioView) {
     const params = new URLSearchParams(searchParams.toString());
     params.set("view", next);
-    router.replace(`/norodata?${params.toString()}`);
+    router.replace(`/data?${params.toString()}`);
   }
 
   const load = useCallback(async (preferredId?: string) => {
@@ -197,9 +195,15 @@ export function NoroDataView() {
     }
   }
 
+  // Live SSE invalidations: repaint tables/records instantly when a record is
+  // created or mutated (a background agent or webhook writing to a table).
+  useRealtimeSubscription("NORODATA", () => {
+    void refresh();
+  });
+
 
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4" data-density={density}>
         {error && (
           <div

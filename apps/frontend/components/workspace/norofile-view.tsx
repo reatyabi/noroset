@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
 import { ApiError } from "@/lib/auth-client";
 import {
   listNoroFileDocuments,
@@ -21,9 +20,6 @@ import {
 import { activateNoroData } from "@/lib/norodata-api";
 
 export function NoroFileView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("norofile");
-
   const [tables, setTables] = useState<NoroFileTable[]>([]);
   const [documents, setDocuments] = useState<NoroFileDocument[]>([]);
   const [records, setRecords] = useState<Record<string, NoroFileRecord[]>>({});
@@ -81,7 +77,7 @@ export function NoroFileView() {
   const shadowTables = tables.filter((t) => t.isShadow);
 
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4">
         {error && (
           <div className="rounded-lg border-s-4 border-s-rose-600 bg-rose-500/15 p-4 text-rose-950 dark:bg-rose-500/20 dark:text-rose-100" aria-live="assertive">

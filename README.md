@@ -23,5 +23,5 @@ npm run dev:restart
 PID و لاگ فرآیندهای native در `infra/run/*.pid` و `infra/run/*.log` نگه‌داری می‌شوند (gitignore شده).
 
 # skills
-(`./.agents/skills/database-skill.md`)
-(`./.agents/skills/frontend-skill.md`)
+(`./.clinerules/ARCHITECTURE.md`)
+(`./.clinerules/noroset-design-system.md`)

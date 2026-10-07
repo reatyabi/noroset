@@ -180,3 +180,93 @@ export function parseSwitchWorkspaceBody(raw: unknown): { tenantId: string } {
   if (!UUID_RE.test(tenantId)) throw new BadRequestException('شناسه فضای کاری معتبر نیست.');
   return { tenantId };
 }
+
+// ---------------------------------------------------------------------------
+// Organizational positions (`پست سازمانی`) — Vertical Slice 8
+// ---------------------------------------------------------------------------
+
+export interface CreatePositionBody {
+  /** Position title shown to humans, e.g. «مسئول خرید». */
+  title: string;
+  roleName: 'OWNER' | 'ADMIN' | 'MEMBER';
+  /** Optional email supplied at creation time (moves the seat to `INVITED`). */
+  inviteEmail?: string;
+  monthlyCreditLimit: number;
+}
+
+export interface InvitePositionBody {
+  email: string;
+  fullName?: string;
+}
+
+export interface AssignPositionBody {
+  email: string;
+  fullName?: string;
+}
+
+/** Validates an optional email, returning `undefined` when the field is absent. */
+function parseOptionalEmail(raw: unknown): string | undefined {
+  if (raw === undefined || raw === null || raw === '') return undefined;
+  const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (!EMAIL_RE.test(email)) throw new BadRequestException('ایمیل معتبر وارد کنید.');
+  return email;
+}
+
+export function parseCreatePositionBody(raw: unknown): CreatePositionBody {
+  const body = asObject(raw);
+
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  if (!title) throw new BadRequestException('عنوان پست سازمانی لازم است.');
+  if (title.length > 150) throw new BadRequestException('عنوان پست سازمانی حداکثر ۱۵۰ کاراکتر است.');
+
+  const roleName = typeof body.roleName === 'string' ? body.roleName.toUpperCase() : 'MEMBER';
+  if (!(MEMBER_ROLES as readonly string[]).includes(roleName)) {
+    throw new BadRequestException('نقش انتخابی معتبر نیست.');
+  }
+
+  const limitRaw = body.monthlyCreditLimit;
+  const monthlyCreditLimit = typeof limitRaw === 'number' ? limitRaw : Number(limitRaw ?? 200);
+  if (!Number.isFinite(monthlyCreditLimit) || monthlyCreditLimit < 0 || monthlyCreditLimit > 100000) {
+    throw new BadRequestException('سقف اعتبار ماهانه باید عددی بین ۰ تا ۱۰۰۰۰۰ باشد.');
+  }
+
+  return {
+    title,
+    roleName: roleName as CreatePositionBody['roleName'],
+    inviteEmail: parseOptionalEmail(body.inviteEmail),
+    monthlyCreditLimit: Math.trunc(monthlyCreditLimit),
+  };
+}
+
+export function parseInvitePositionBody(raw: unknown): InvitePositionBody {
+  const body = asObject(raw);
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!EMAIL_RE.test(email)) throw new BadRequestException('ایمیل معتبر وارد کنید.');
+
+  const fullName =
+    typeof body.fullName === 'string' && body.fullName.trim()
+      ? body.fullName.trim().slice(0, 150)
+      : undefined;
+
+  return { email, fullName };
+}
+
+export function parseAssignPositionBody(raw: unknown): AssignPositionBody {
+  const body = asObject(raw);
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  if (!EMAIL_RE.test(email)) throw new BadRequestException('ایمیل معتبر وارد کنید.');
+
+  const fullName =
+    typeof body.fullName === 'string' && body.fullName.trim()
+      ? body.fullName.trim().slice(0, 150)
+      : undefined;
+
+  return { email, fullName };
+}
+
+/** Validates a position id path param (a `tenant_memberships` UUID). */
+export function parsePositionId(raw: unknown): string {
+  const id = typeof raw === 'string' ? raw.trim() : '';
+  if (!UUID_RE.test(id)) throw new BadRequestException('شناسه پست سازمانی معتبر نیست.');
+  return id;
+}

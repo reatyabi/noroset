@@ -10,14 +10,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CreateFormDialog } from "@/components/noroform/create-form-dialog";
 import { FormStudio } from "@/components/noroform/form-studio";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
 import { ApiError, readAuthSession } from "@/lib/auth-client";
 import { persianNumber } from "@/lib/noroform-format";
 import { listFormSchemas, type NoroFormSchema } from "@/lib/noroform-api";
 
 export function NoroFormView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("noroform");
   const tenantSlug = readAuthSession()?.tenantSlug ?? "";
 
   const [schemas, setSchemas] = useState<NoroFormSchema[]>([]);
@@ -49,7 +46,7 @@ export function NoroFormView() {
   }, [load]);
 
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4">
         {error && (
           <div
@@ -121,9 +118,9 @@ function visibilityBadge(schema: NoroFormSchema) {
   if (schema.status === "DRAFT") {
     return { label: "پیش‌نویس", className: "bg-zinc-500/15 text-zinc-700 dark:text-zinc-300" };
   }
-  return schema.visibility === "PUBLIC_N8L"
+  return schema.visibility === "EXTERNAL_PUBLIC"
     ? {
-        label: "عمومی در n8l",
+        label: "عمومی (خارجی)",
         className: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
       }
     : { label: "داخلی", className: "bg-amber-500/15 text-amber-700 dark:text-amber-300" };

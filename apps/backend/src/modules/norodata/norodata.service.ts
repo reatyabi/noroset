@@ -28,7 +28,7 @@ import {
   visibleSensitivityLevels,
   type SensitivityLevel,
 } from "../core/clearance";
-import { domainEventBus, type FormSubmittedPayload, type RecordMutatedPayload } from "../core/events";
+import { domainEventBus, type FormSubmittedPayload, type RecordCreatedPayload, type RecordMutatedPayload, type RecordStatusUpdatedPayload } from "../core/events";
 import { csvRowsToRecords, parseCsv, recordsToCsv } from "./norodata-ai.engine";
 import {
   classificationOf,
@@ -83,6 +83,22 @@ export class NoroDataService {
       // Live AI knowledge grounding for AI-enabled tables.
       await this.syncKnowledgeChunk(tx, event.ctx.tenantId, payload.linkedTableId, recordId);
 
+      // Slice 11, Pillar 2: a brand-new row is announced separately from later
+      // edits so public-gateway automations can fire on creation only.
+      await domainEventBus.dispatch(
+        {
+          type: "record.created",
+          ctx: event.ctx,
+          payload: {
+            recordId,
+            tableId: payload.linkedTableId,
+            sourceSubmissionId: payload.submissionId,
+            data: payload.submissionPayload,
+          } satisfies RecordCreatedPayload,
+        },
+        tx,
+      );
+
       await domainEventBus.dispatch(
         {
           type: "record.mutated",
@@ -92,10 +108,45 @@ export class NoroDataService {
             tableId: payload.linkedTableId,
             sourceSubmissionId: payload.submissionId,
             version: 1,
+            data: payload.submissionPayload,
           } satisfies RecordMutatedPayload,
         },
         tx,
       );
+    });
+
+    /**
+     * Inbound command from NoroFlow (`record.status_updated`): patches the
+     * bound entity's status field in `norodata_records.data` so a workflow stage
+     * transition is reflected on the `NoroData` row.
+     *
+     * Runs on the CALLER's transaction via the in-process bus — NoroFlow never
+     * imports this module, and no cross-spoke FK exists (ARCHITECTURE §6.3).
+     */
+    domainEventBus.register("record.status_updated", async (event, tx) => {
+      const payload = event.payload as RecordStatusUpdatedPayload;
+      const [record] = await tx
+        .select({ data: norodataRecords.data, version: norodataRecords.version })
+        .from(norodataRecords)
+        .where(
+          and(
+            eq(norodataRecords.id, payload.recordId),
+            eq(norodataRecords.tableId, payload.tableId),
+          ),
+        )
+        .limit(1);
+      if (!record) return;
+
+      const current = readRecordValues(record.data);
+      await tx
+        .update(norodataRecords)
+        .set({
+          data: { ...current, [payload.statusField]: payload.statusValue },
+          version: record.version + 1,
+          updatedByMembershipId: payload.actorMembershipId,
+          updatedAt: new Date(),
+        })
+        .where(eq(norodataRecords.id, payload.recordId));
     });
   }
 
@@ -355,6 +406,7 @@ export class NoroDataService {
             tableId,
             sourceSubmissionId: null,
             version: 1,
+            data,
           } satisfies RecordMutatedPayload,
         },
         tx,
@@ -396,6 +448,7 @@ export class NoroDataService {
             tableId: record.tableId,
             sourceSubmissionId: null,
             version,
+            data,
           } satisfies RecordMutatedPayload,
         },
         tx,

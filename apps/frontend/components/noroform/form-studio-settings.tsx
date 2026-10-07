@@ -104,6 +104,11 @@ export function FormStudioSettings({
   }, []);
 
   const shareUrl = useMemo(() => (tenantSlug ? `https://${tenantSlug}.n8l.ir` : ""), [tenantSlug]);
+  // Slice 11: the derived public-gateway address (`/f/<slug>`) for this form.
+  const publicFormLink = useMemo(() => {
+    const base = typeof window === "undefined" ? "" : window.location.origin;
+    return schema.publicUrl ? `${base}${schema.publicUrl}` : (schema.publicUrl ?? "");
+  }, [schema.publicUrl]);
 
   const update = useCallback((index: number, patch: Partial<FormField>) => {
     setFields((prev) => prev.map((f, i) => (i === index ? { ...f, ...patch } : f)));
@@ -299,12 +304,12 @@ export function FormStudioSettings({
                 className="min-h-10 rounded-lg border border-zinc-200 bg-white px-3 text-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
               >
                 <option value="INTERNAL">داخلی (فقط فضای کاری)</option>
-                <option value="PUBLIC_N8L">عمومی در n8l</option>
+                <option value="EXTERNAL_PUBLIC">عمومی (خارجی)</option>
               </select>
             </div>
           </div>
 
-          {shareUrl && visibility === "PUBLIC_N8L" && status === "PUBLISHED" && (
+          {shareUrl && visibility === "EXTERNAL_PUBLIC" && status === "PUBLISHED" && (
             <div className="flex flex-col items-start gap-3 rounded-xl border border-zinc-200/70 bg-slate-50 p-3 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-950/90">
               <QrCode value={shareUrl} width={96} className="rounded-lg bg-white p-1" />
               <div className="flex flex-col gap-1">
@@ -314,6 +319,28 @@ export function FormStudioSettings({
                 </span>
                 <span className="text-[11px] text-muted-foreground">
                   این فرم در صفحه عمومی n8l برای همه بازدیدکنندگان نمایش داده می‌شود.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Slice 11: direct external submission link (`/f/<slug>`). */}
+          {publicFormLink && visibility === "EXTERNAL_PUBLIC" && status === "PUBLISHED" && (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-zinc-200/70 bg-slate-50 p-3 sm:flex-row sm:items-center dark:border-zinc-800 dark:bg-zinc-950/90">
+              <QrCode
+                value={publicFormLink}
+                width={96}
+                className="rounded-lg bg-white p-1"
+              />
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold">لینک ارسال مستقیم (فرم عمومی)</span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  <bdi dir="ltr" className="tabular-nums">
+                    {publicFormLink}
+                  </bdi>
+                </span>
+                <span className="text-[11px] text-muted-foreground">
+                  این آدرس بدون نیاز به ورود، فقط همین فرم را برای کاربران بیرونی نمایش می‌دهد.
                 </span>
               </div>
             </div>

@@ -1,54 +1,66 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { AlertTriangle, BarChart3, CheckCircle2, Target } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { BarChart3, Brain, LayoutDashboard } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
+import { AiDiagnosticsTab } from "@/components/nororeport/ai-diagnostics-tab";
+import { ReportBuilderTab } from "@/components/nororeport/report-builder-tab";
+import { ReportOverviewTab } from "@/components/nororeport/report-overview-tab";
 import { ApiError } from "@/lib/auth-client";
+import { persianNumber } from "@/lib/noroform-format";
 import {
   applyInsight,
   evaluateGoal,
   getReportOverview,
+  listReports,
+  type ReportDefinition,
   type ReportOverview,
+  type ReportTableOption,
+  type TableVelocity,
 } from "@/lib/nororeport-api";
 
-const STATUS_LABEL: Record<string, string> = {
-  ON_TRACK: "در مسیر",
-  AT_RISK: "در خطر",
-  OFF_TRACK: "خارج از مسیر",
-  ACHIEVED: "محقق شده",
-};
+type StudioTab = "overview" | "builder" | "diagnostics";
 
-const STATUS_BADGE: Record<string, string> = {
-  ON_TRACK: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-  AT_RISK: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  OFF_TRACK: "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-  ACHIEVED: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300",
-};
+const TABS: Array<{ key: StudioTab; label: string; icon: typeof LayoutDashboard }> = [
+  { key: "overview", label: "داشبورد کلان و اهداف استراتژیک", icon: LayoutDashboard },
+  { key: "builder", label: "گزارش‌ساز پویا و نمودارها", icon: BarChart3 },
+  { key: "diagnostics", label: "تحلیلگر هوشمند و RCA", icon: Brain },
+];
 
+/**
+ * NoroReport Analytics Studio (Vertical Slice 7).
+ *
+ * Tab state is URL-synchronized (`?tab=overview|builder|diagnostics`) with ASCII
+ * values in the URL and Persian `tabular-nums` in the UI (DS §4 / DS-04).
+ */
 export function NoroReportView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("nororeport");
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [data, setData] = useState<ReportOverview | null>(null);
+  const [builderTables, setBuilderTables] = useState<ReportTableOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busyGoalId, setBusyGoalId] = useState<string | null>(null);
+  const [busyInsightId, setBusyInsightId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<ReportDefinition | null>(null);
+
+  const tab = (searchParams.get("tab") as StudioTab | null) ?? "overview";
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setData(await getReportOverview());
+      const [overview, reports] = await Promise.all([getReportOverview(), listReports()]);
+      setData(overview);
+      setBuilderTables(reports.tables);
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : "خطا در دریافت گزارش.");
+      setError(e instanceof ApiError ? e.message : "خطا در دریافت داده‌های تحلیلی.");
     } finally {
       setLoading(false);
     }
@@ -60,36 +72,59 @@ export function NoroReportView() {
     })();
   }, [load]);
 
-  async function simulate(goalId: string) {
-    const value = Number(draft[goalId]);
-    if (Number.isNaN(value)) return;
-    setBusy(goalId);
+  function setTab(next: StudioTab) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", next);
+    router.replace(`/report?${params.toString()}`, { scroll: false });
+  }
+
+  async function simulate(goalId: string, currentValue: number) {
+    setBusyGoalId(goalId);
     setError(null);
     try {
-      await evaluateGoal(goalId, { currentValue: value });
+      await evaluateGoal(goalId, { currentValue });
       await load();
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "خطا در ارزیابی هدف.");
     } finally {
-      setBusy(null);
+      setBusyGoalId(null);
     }
   }
 
   async function apply(id: string) {
-    setBusy(id);
+    setBusyInsightId(id);
     setError(null);
     try {
-      await applyInsight(id);
+      const result = await applyInsight(id);
       await load();
+      if (result.action?.deepLink) router.push(result.action.deepLink);
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "خطا در اعمال اقدام.");
     } finally {
-      setBusy(null);
+      setBusyInsightId(null);
     }
   }
 
+  // Velocity data for the diagnostics tab's focus selector, derived from the
+  // clearance-filtered builder table options (no cascading state effect).
+  const tables: TableVelocity[] = useMemo(
+    () =>
+      builderTables.map((table) => ({
+        tableId: table.id,
+        tableName: table.name,
+        total: 0,
+        last7: 0,
+        prev7: 0,
+        staleDays: 0,
+        sensitivityLevel: table.sensitivityLevel,
+      })),
+    [builderTables],
+  );
+
+  const goalCount = data?.goals.length ?? 0;
+
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4">
         {error && (
           <div
@@ -103,129 +138,76 @@ export function NoroReportView() {
           </div>
         )}
 
-        {loading ? (
-          <div className="grid gap-4 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-40 w-full rounded-lg" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="بخش‌های نوروریپورت">
+            {TABS.map(({ key, label, icon: Icon }) => (
+              <Button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                variant={tab === key ? "default" : "outline"}
+                size="sm"
+                className={
+                  tab === key
+                    ? "bg-[#0b57d0] text-white hover:bg-[#0842a0] dark:bg-blue-500 dark:text-zinc-950"
+                    : undefined
+                }
+                onClick={() => setTab(key)}
+              >
+                <Icon className="size-4" aria-hidden="true" />
+                {label}
+              </Button>
             ))}
           </div>
-        ) : (data?.goals.length ?? 0) === 0 ? (
-          <Card className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
-            <CardContent className="flex flex-col items-start gap-4 py-8">
-              <p className="text-sm leading-7 text-muted-foreground">
-                هنوز هدف استراتژیک تعریف نشده است.
-              </p>
-            </CardContent>
-          </Card>
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums text-muted-foreground">
+            <span>{persianNumber(goalCount)} هدف استراتژیک</span>
+            <span>|</span>
+            <span>{persianNumber(data?.reports.length ?? 0)} گزارش پویا</span>
+            <span>|</span>
+            <span>انطباق SLA: {data?.metrics.slaComplianceRate ?? 0}٪</span>
+            {data?.clearance && (
+              <>
+                <span>|</span>
+                <Badge variant="secondary" className="tabular-nums">
+                  سطح دسترسی: {data.clearance}
+                </Badge>
+              </>
+            )}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-16 w-full rounded-lg" />
+            <Skeleton className="h-16 w-full rounded-lg" />
+          </div>
+        ) : tab === "overview" ? (
+          <ReportOverviewTab
+            data={data}
+            loading={loading}
+            busyGoalId={busyGoalId}
+            onSimulate={(goalId, value) => void simulate(goalId, value)}
+            onGoToBuilder={() => setTab("builder")}
+          />
+        ) : tab === "builder" ? (
+          <ReportBuilderTab draft={draft} onSaved={() => void load()} />
         ) : (
-          <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <CounterCard label="رکوردها" value={data?.counters.records ?? 0} />
-              <CounterCard label="ثبت‌ها" value={data?.counters.submissions ?? 0} />
-              <CounterCard label="وظایف در انتظار" value={data?.counters.pendingTasks ?? 0} />
-              <CounterCard label="تحلیل‌های باز" value={data?.counters.openInsights ?? 0} />
-            </div>
-
-            <div className="grid gap-4 lg:grid-cols-2">
-              {data?.goals.map((g) => (
-                <Card
-                  key={g.id}
-                  className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100"
-                >
-                  <CardHeader>
-                    <CardTitle className="flex items-center justify-between gap-2 text-base font-black">
-                      <span className="flex items-center gap-2">
-                        <Target className="size-4" />
-                        {g.title}
-                      </span>
-                      <Badge variant="secondary" className={STATUS_BADGE[g.status] ?? "text-muted-foreground"}>
-                        {STATUS_LABEL[g.status] ?? g.status}
-                      </Badge>
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-3">
-                    <p className="text-sm leading-7 text-muted-foreground">
-                      پیشرفت:{" "}
-                      <span className="font-semibold tabular-nums">{g.currentValue}</span> از{" "}
-                      <span className="font-semibold tabular-nums">{g.targetValue}</span>{" "}
-                      <span className="tabular-nums">{g.metricUnit}</span>
-                    </p>
-                    <div className="flex gap-2">
-                      <Input
-                        inputMode="numeric"
-                        value={draft[g.id] ?? ""}
-                        onChange={(e) => setDraft((p) => ({ ...p, [g.id]: e.target.value }))}
-                        placeholder="مقدار جاری…"
-                        className="tabular-nums"
-                      />
-                      <Button
-                        variant="outline"
-                        loading={busy === g.id}
-                        onClick={() => void simulate(g.id)}
-                      >
-                        شبیه‌سازی انحراف
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {data?.insights.length ? (
-              <div className="flex flex-col gap-3">
-                <h2 className="flex items-center gap-2 text-base font-black">
-                  <BarChart3 className="size-4" />
-                  تحلیل ریشه‌ای (RCA)
-                </h2>
-                {data.insights.map((ins) => (
-                  <Card
-                    key={ins.id}
-                    className="win11-nested border-zinc-200/60 bg-slate-50 text-zinc-700 dark:border-zinc-800/80 dark:bg-zinc-950/90 dark:text-zinc-300"
-                  >
-                    <CardContent className="flex flex-col gap-2 py-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2 text-sm font-semibold">
-                          <AlertTriangle className="size-4 text-amber-500" />
-                          <bdi dir="ltr" className="font-mono text-xs">{ins.bottleneckModule}</bdi>
-                        </span>
-                        {ins.isApplied ? (
-                          <Badge variant="secondary" className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                            اعمال شد
-                          </Badge>
-                        ) : (
-                          <Button
-                            size="sm"
-                            loading={busy === ins.id}
-                            onClick={() => void apply(ins.id)}
-                          >
-                            <CheckCircle2 className="size-4" />
-                            اعمال اقدام
-                          </Button>
-                        )}
-                      </div>
-                      <p className="text-sm leading-7">{ins.findingSummary}</p>
-                      <bdi dir="ltr" className="font-mono text-xs text-muted-foreground">
-                        {ins.bottleneckEntityId}
-                      </bdi>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            ) : null}
-          </>
+          <AiDiagnosticsTab
+            tables={tables}
+            goals={data?.goals ?? []}
+            insights={data?.insights ?? []}
+            busyInsightId={busyInsightId}
+            onApplyInsight={(id) => void apply(id)}
+            onDraftReady={(report) => {
+              setDraft(report);
+              setTab("builder");
+            }}
+            onChanged={() => void load()}
+          />
         )}
       </div>
     </MicaWindow>
-  );
-}
-
-function CounterCard({ label, value }: { label: string; value: number }) {
-  return (
-    <Card className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
-      <CardContent className="flex flex-col gap-1 py-4">
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className="text-2xl font-black tabular-nums">{value}</span>
-      </CardContent>
-    </Card>
   );
 }

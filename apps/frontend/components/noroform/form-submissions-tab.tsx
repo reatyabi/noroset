@@ -62,14 +62,14 @@ export function FormSubmissionsTab({ schema }: { schema: NoroFormSchema }) {
           {schema.linkedTableId && (
             <>
               <a
-                href="/norofile"
+                href="/file"
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200/80 px-3 text-xs font-semibold hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
               >
                 <FolderOpen className="size-3.5" />
                 مشاهده در نوروفایل
               </a>
               <a
-                href="/norodata"
+                href="/data"
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200/80 px-3 text-xs font-semibold hover:bg-slate-50 dark:border-zinc-800 dark:hover:bg-zinc-800"
               >
                 <Database className="size-3.5" />

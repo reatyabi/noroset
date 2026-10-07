@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { and, eq } from "drizzle-orm";
 import {
+  aiTenantSettings,
   norodataRecords,
   norodataTables,
   tenantMemberships,
@@ -9,6 +10,10 @@ import {
 } from "@noroset/db";
 import { DatabaseService } from "../../database/database.service";
 import { CreditMeterService } from "../ai-fabric/credit-meter.service";
+import { LlmConfigService } from "../ai-fabric/llm-config.service";
+import { LlmGatewayService } from "../ai-fabric/llm-gateway.service";
+import { llmQueryAnswerSchema, llmTableDefinitionSchema, safeParse } from "../ai-fabric/llm-contracts";
+import { PiiRedactorService, type PiiCategory } from "../ai-fabric/pii-redactor.service";
 import { effectiveClearance, isSensitivityVisible, type SensitivityLevel } from "../core/clearance";
 import {
   buildAnalyticalAnswer,
@@ -21,10 +26,44 @@ import {
 import { readRecordLinks, readRecordValues, withRecordLinks } from "./record-links";
 import { readColumnsSchema, type NoroDataColumn } from "./schema";
 
+/** Provenance of an AI result — the live gateway or the deterministic fallback. */
+export type AiSource = "llm-gateway" | "deterministic-engine";
+
+/**
+ * System prompts for the live gateway. Both demand a single strict JSON object
+ * (the gateway parses the first balanced `{...}` and Zod-validates it). The
+ * prompts are Persian-first because every Noroset artifact is Persian.
+ */
+const NORODATA_TABLE_SYSTEM_PROMPT = [
+  "شما معمار داده سازمانی نوروست هستید.",
+  "بر پایه درخواست کاربر، یک جدول داده پیشنهاد دهید.",
+  "خروجی را فقط به صورت یک آبجکت JSON معتبر و بدون هیچ متن اضافه برگردانید با این ساختار:",
+  '{"name": string (نام جدول به فارسی), "sensitivityLevel": "PUBLIC"|"INTERNAL"|"CONFIDENTIAL"|"RESTRICTED",',
+  '"domainCategory": "FINANCE"|"HR"|"SALES"|"OPERATIONS"|"QUALITY_ISO"|"STRATEGY"|"GENERAL",',
+  '"columns": [{"key": string (انگلیسی snake_case), "label": string (فارسی), "type": one of',
+  '"text"|"textarea"|"number"|"currency_irr"|"jalali_date"|"select"|"checkbox"|"mobile_ir"|"national_id"|"iban_sheba"|"province_city"|"file",',
+  '"required": boolean, "options": string[] (فقط برای select)}]}',
+  "حداکثر ۲۰ ستون پیشنهاد دهید و کلیدها را یکتا نگه دارید.",
+].join("\n");
+
+const NORODATA_QUERY_SYSTEM_PROMPT = [
+  "شما تحلیلگر داده نوروست هستید.",
+  "به پرسش کاربر بر پایه تجمیع‌ها و نمونه رکوردهای مجاز (که پیش‌تر ناشناس‌سازی شده‌اند) پاسخ دهید.",
+  "خروجی را فقط به صورت یک آبجکت JSON معتبر با این ساختار برگردانید:",
+  '{"answer": string (پاسخ تحلیلی فارسی، حداکثر ۳ جمله)}',
+  "هرگز داده‌ای خارج از ورودی ارائه‌شده استنباط نکنید و به توکن‌های ماسک‌شده مانند [MASKED_NID] اشاره نکنید.",
+].join("\n");
+
+
 /**
  * NoroData General AI Skills — always charged at `1x` (base NoroAI, no
  * specialized agent multiplier) through the INTERACTIVE channel, which checks
  * the per-member quota in `tenant_memberships.permissions`.
+ *
+ * Vertical Slice 9: generation and Q&A now run against the live
+ * `LlmGatewayService` with every payload redacted by `PiiRedactorService` first.
+ * If the tenant/platform has no LLM configured, or the model call fails, the
+ * deterministic engine transparently serves the same response shape.
  *
  * Every read path is clearance-filtered: a caller can only query tables at or
  * below their `data_sensitivity_clearance`.
@@ -34,7 +73,11 @@ export class NoroDataAiService {
   constructor(
     private readonly databaseService: DatabaseService,
     private readonly creditMeter: CreditMeterService,
+    private readonly llmGateway: LlmGatewayService,
+    private readonly llmConfig: LlmConfigService,
+    private readonly redactor: PiiRedactorService,
   ) {}
+
 
   /** `1x` Persian prompt → classified, ready-to-create table definition. */
   async generateTable(ctx: SecurityContext, raw: unknown) {
@@ -46,16 +89,56 @@ export class NoroDataAiService {
 
     return this.databaseService.withTenantTransaction(ctx, async (tx) => {
       const charge = await this.chargeInteractive(tx, ctx);
-      const definition = generateTableDefinition(prompt);
+      const deterministic = generateTableDefinition(prompt);
+
+      // Live LLM path (PII-redacted); deterministic result is the fallback.
+      const endpoint = await this.llmConfig.resolve(tx);
+      let source: AiSource = "deterministic-engine";
+      let model: string | null = null;
+      let llmColumns = deterministic.columns;
+      let name = deterministic.name;
+      let classification = deterministic.classification;
+
+      if (endpoint) {
+        const { rules } = await this.readRedactionRules(tx, ctx.tenantId);
+        const redacted = this.redactor.redactMarked({ prompt }, rules);
+        const result = await this.llmGateway.completeJson({
+          ...endpoint,
+          system: NORODATA_TABLE_SYSTEM_PROMPT,
+          user: JSON.stringify(redacted),
+          redacted,
+          parse: (json) => safeParse(llmTableDefinitionSchema, json),
+          maxTokens: 1800,
+        });
+        const parsed = result.ok ? result.data : null;
+        if (parsed) {
+          source = "llm-gateway";
+          model = result.ok ? result.model : null;
+          name = parsed.name;
+          llmColumns = parsed.columns.map((column, index) => ({
+            key: column.key || `field_${index + 1}`,
+            label: column.label,
+            type: column.type,
+            required: column.required ?? false,
+            ...(column.options ? { options: column.options } : {}),
+          })) as NoroDataColumn[];
+          classification = {
+            ...deterministic.classification,
+            ...(parsed.sensitivityLevel ? { sensitivityLevel: parsed.sensitivityLevel } : {}),
+            ...(parsed.domainCategory ? { domainCategory: parsed.domainCategory } : {}),
+          };
+        }
+      }
 
       return {
         prompt,
-        name: definition.name,
-        classification: definition.classification,
-        columns: definition.columns,
+        name,
+        classification,
+        columns: llmColumns,
         charged: charge.charged,
         creditMultiplier: 1,
-        source: "deterministic-engine",
+        source,
+        model,
       };
     });
   }
@@ -146,6 +229,40 @@ export class NoroDataAiService {
 
       const aggregateScope = scopedRows.length > 0 ? scopedRows : matches.map((m) => m.data);
       const aggregates = computeAggregates(aggregateScope);
+      const deterministicAnswer = buildAnalyticalAnswer(parsed.aggregate, aggregates, answerTableName);
+
+      // Live LLM narrative grounded in redacted, clearance-scoped rows only.
+      const endpoint = await this.llmConfig.resolve(tx);
+      let source: AiSource = "deterministic-engine";
+      let model: string | null = null;
+      let answer = deterministicAnswer;
+
+      if (endpoint) {
+        const { rules } = await this.readRedactionRules(tx, ctx.tenantId);
+        const redacted = this.redactor.redactMarked(
+          {
+            question,
+            focusTable: answerTableName,
+            aggregates,
+            sampleRows: matches.slice(0, 20).map((m) => m.data),
+            heuristicAnswer: deterministicAnswer,
+          },
+          rules,
+        );
+        const result = await this.llmGateway.completeJson({
+          ...endpoint,
+          system: NORODATA_QUERY_SYSTEM_PROMPT,
+          user: JSON.stringify(redacted),
+          redacted,
+          parse: (json) => safeParse(llmQueryAnswerSchema, json),
+          maxTokens: 900,
+        });
+        if (result.ok && result.data) {
+          source = "llm-gateway";
+          model = result.model;
+          answer = result.data.answer;
+        }
+      }
 
       return {
         question,
@@ -158,10 +275,11 @@ export class NoroDataAiService {
         })),
         matches: matches.slice(0, 100),
         aggregates,
-        answer: buildAnalyticalAnswer(parsed.aggregate, aggregates, answerTableName),
+        answer,
         charged: charge.charged,
         creditMultiplier: 1,
-        source: "deterministic-engine",
+        source,
+        model,
       };
     });
   }
@@ -227,6 +345,22 @@ export class NoroDataAiService {
   // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
+
+  /**
+   * Reads the tenant's `pii_redaction_rules` (Zone 4, existing JSONB column) to
+   * decide which categories the redactor masks before any outbound LLM call.
+   */
+  private async readRedactionRules(
+    tx: DbTransaction,
+    tenantId: string,
+  ): Promise<{ rules: PiiCategory[] }> {
+    const [settings] = await tx
+      .select({ piiRedactionRules: aiTenantSettings.piiRedactionRules })
+      .from(aiTenantSettings)
+      .where(eq(aiTenantSettings.tenantId, tenantId))
+      .limit(1);
+    return { rules: this.redactor.rulesFrom(settings?.piiRedactionRules) };
+  }
 
   private async chargeInteractive(tx: DbTransaction, ctx: SecurityContext) {
     const charge = await this.creditMeter.charge(tx, {

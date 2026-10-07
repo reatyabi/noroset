@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
+import { NoroLinkStudio } from "@/components/workspace/norolink-studio";
 import { ApiError, readAuthSession } from "@/lib/auth-client";
 import { fetchN8lPublic } from "@/lib/n8l-api";
 import {
@@ -26,9 +26,6 @@ import {
 const PROTOCOLS = ["REST_API", "WEBHOOK", "MCP_SERVER", "IRAN_ACCOUNTING"];
 
 export function NoroLinkView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("norolink");
-
   const tenantSlug = readAuthSession()?.tenantSlug ?? "";
 
   const [endpoints, setEndpoints] = useState<NoroLinkEndpoint[]>([]);
@@ -109,7 +106,7 @@ export function NoroLinkView() {
   }
 
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4">
         {error && (
           <div
@@ -248,6 +245,10 @@ export function NoroLinkView() {
                 <Button onClick={() => void saveN8l()}>ذخیره لینک‌باکس</Button>
               </CardContent>
             </Card>
+
+            {/* Slice 11, Pillar 4: outbound endpoints + inbound webhooks. */}
+            <span className="text-base font-black">استودیوی یکپارچه‌سازی (NoroLink Studio)</span>
+            <NoroLinkStudio tenantSlug={tenantSlug} />
 
             <Card className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
               <CardHeader>

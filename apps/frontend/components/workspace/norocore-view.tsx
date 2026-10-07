@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Building2, Check, LayoutDashboard, Layers, Plus, Sparkles, Wallet } from "lucide-react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Building2, Check, LayoutDashboard, Layers, Plus, Sparkles, Store, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,9 +10,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MicaWindow } from "@/components/workspace/mica-window";
-import { moduleBySlug } from "@/components/workspace/modules";
+import { MarketplaceCatalog } from "@/components/workspace/marketplace-catalog";
+import { TeamStudio } from "@/components/workspace/team-studio";
+import { LlmSettingsCard } from "@/components/workspace/llm-settings-card";
 import { CreateOrganizationDialog, CreateWorkspaceDialog } from "@/components/workspace/tenant-dialogs";
 import { ApiError, writeAuthSession } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import { switchWorkspace } from "@/lib/auth-api";
 import {
   addTenantMember,
@@ -46,10 +49,36 @@ export function tierLabel(tier: string): string {
 
 
 export function NoroCoreView() {
-  // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
-  const currentModule = moduleBySlug("norocore");
+  return (
+    <Suspense fallback={<NoroCoreSkeleton />}>
+      <NoroCoreInner />
+    </Suspense>
+  );
+}
 
+/** Geometry-matched fallback so the Suspense boundary introduces zero CLS. */
+function NoroCoreSkeleton() {
+  return (
+    <MicaWindow>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-10 w-full max-w-md rounded-lg" />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+          <Skeleton className="h-32 w-full rounded-xl" />
+        </div>
+        <Skeleton className="h-48 w-full rounded-xl" />
+      </div>
+    </MicaWindow>
+  );
+}
+
+function NoroCoreInner() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [studioTab, setStudioTab] = useState<"dashboard" | "catalog">(
+    searchParams.get("tab") === "catalog" ? "catalog" : "dashboard",
+  );
   const [wallet, setWallet] = useState<CreditWallet | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -122,6 +151,19 @@ export function NoroCoreView() {
     (activeOrg?.id === hierarchy?.activeWorkspaceId ? activeOrg : null) ??
     activeOrg;
   const isChildWorkspace = Boolean(activeWorkspace && activeOrg && activeWorkspace.id !== activeOrg.id);
+
+  /** URL-synchronized studio tab (`?tab=dashboard|catalog`) — DS §4. */
+  function switchStudioTab(next: "dashboard" | "catalog") {
+    setStudioTab(next);
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "catalog") {
+      params.set("tab", "catalog");
+    } else {
+      params.delete("tab");
+    }
+    const qs = params.toString();
+    router.replace(qs ? `/core?${qs}` : "/core", { scroll: false });
+  }
 
   async function switchTo(tenantId: string) {
     setSwitching(tenantId);
@@ -209,7 +251,7 @@ export function NoroCoreView() {
   }
 
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <div className="flex flex-col gap-4">
         {error && (
           <div className="rounded-lg border-s-4 border-s-rose-600 bg-rose-500/15 p-4 text-rose-950 dark:bg-rose-500/20 dark:text-rose-100" aria-live="assertive">
@@ -217,6 +259,45 @@ export function NoroCoreView() {
             <Button variant="outline" size="sm" className="mt-2" onClick={() => void load()}>تلاش دوباره</Button>
           </div>
         )}
+
+        <nav
+          aria-label="بخش‌های نوروکر"
+          className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200/80 bg-white p-1.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <button
+            type="button"
+            onClick={() => switchStudioTab("dashboard")}
+            aria-pressed={studioTab === "dashboard"}
+            className={cn(
+              "flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors",
+              studioTab === "dashboard"
+                ? "bg-[#0b57d0] text-white dark:bg-blue-500 dark:text-zinc-950"
+                : "text-zinc-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
+            )}
+          >
+            <LayoutDashboard className="size-4" aria-hidden="true" />
+            داشبورد
+          </button>
+          <button
+            type="button"
+            onClick={() => switchStudioTab("catalog")}
+            aria-pressed={studioTab === "catalog"}
+            className={cn(
+              "flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors",
+              studioTab === "catalog"
+                ? "bg-[#0b57d0] text-white dark:bg-blue-500 dark:text-zinc-950"
+                : "text-zinc-600 hover:bg-slate-50 dark:text-zinc-300 dark:hover:bg-zinc-800",
+            )}
+          >
+            <Store className="size-4" aria-hidden="true" />
+            مارکت‌پلیس الگوها
+          </button>
+        </nav>
+
+        {studioTab === "catalog" ? (
+          <MarketplaceCatalog />
+        ) : (
+          <>
 
         <div className="grid gap-4 lg:grid-cols-3">
           <Card className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
@@ -391,7 +472,9 @@ export function NoroCoreView() {
           </CardContent>
         </Card>
 
+        <TeamStudio canManage={canManageTenant(activeWorkspace?.roleName)} onMutated={() => void load()} />
 
+        <LlmSettingsCard canManage={activeWorkspace?.roleName === "OWNER"} />
 
         <Card className="win11-card border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
           <CardHeader>
@@ -573,6 +656,8 @@ export function NoroCoreView() {
             </div>
           </CardContent>
         </Card>
+          </>
+        )}
       </div>
     </MicaWindow>
   );

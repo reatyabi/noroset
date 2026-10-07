@@ -1,48 +1,31 @@
 import { deleteJson, getJson, patchJson, postJson } from "@/lib/auth-client";
 
-export const FORM_FIELD_TYPES = [
-  "text",
-  "textarea",
-  "number",
-  "select",
-  "checkbox",
-  "file",
-  "currency_irr",
-  "jalali_date",
-  "iban_sheba",
-  "national_id",
-  "mobile_ir",
-  "province_city",
-] as const;
+import type {
+  CaptureChannel,
+  DigitalReceipt,
+  FormField,
+  FormFieldType,
+  FormMultimodalConfig,
+  FormStatus,
+  FormType,
+} from "./noroform-types";
 
-export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
-
-export type FormStatus = "DRAFT" | "PUBLISHED";
-export type FormVisibility = "INTERNAL" | "PUBLIC_N8L";
-export type CaptureChannel = "WEB" | "VOICE_AI" | "VISION_OCR" | "API";
-
-export type FormField = {
-  name: string;
-  label: string;
-  type: FormFieldType;
-  required: boolean;
-  options?: string[];
-  placeholder?: string;
-  helpText?: string;
-  currencyUnit?: "TOMAN" | "RIAL";
-  order: number;
-};
-
-export type FormMultimodalConfig = {
-  voiceAiEnabled: boolean;
-  visionOcrEnabled: boolean;
-  visibility: FormVisibility;
-  description?: string;
-  onCaptureAgentMembershipId?: string | null;
-  voice_enabled?: boolean;
-  ocr_enabled?: boolean;
-  [key: string]: unknown;
-};
+export {
+  FORM_FIELD_TYPES,
+  type FormFieldType,
+  type FormField,
+  type FormStatus,
+  type FormType,
+  type FormVisibility,
+  type CaptureChannel,
+  type FieldDataSource,
+  type FieldDataSourceType,
+  type ConditionalRule,
+  type ConditionalOperator,
+  type FormSettings,
+  type FormMultimodalConfig,
+  type DigitalReceipt,
+} from "./noroform-types";
 
 export type NoroFormSchema = {
   id: string;
@@ -53,23 +36,43 @@ export type NoroFormSchema = {
   linkedTableId: string | null;
   linkedFlowId: string | null;
   status: FormStatus;
-  visibility: FormVisibility;
+  formType: FormType;
+  visibility: FormType;
   voiceAiEnabled: boolean;
   visionOcrEnabled: boolean;
   linkedTableIsShadow?: boolean | null;
   submissionCount: number;
+  /** Deterministic public-gateway slug (`/f/<slug>`). */
+  publicSlug?: string;
+  /** Public submission URL (`/f/<slug>`). */
+  publicUrl?: string;
   createdAt: string;
 };
 
-/** Digital receipt returned by both the workspace and public submit routes. */
-export type DigitalReceipt = {
-  submissionId: string;
-  trackingCode: string;
-  submittedAt: string;
-  createdRecordId: string | null;
-  formTitle: string;
-  spawnedFlowInstanceId: string | null;
-  captureChannel: CaptureChannel;
+/** A single result row linked to this form (proxied from NoroData). */
+export type FormResultRow = {
+  id: string;
+  data: Record<string, unknown>;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FormResultsPage = {
+  items: FormResultRow[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+/** Response of `POST /noroform/schemas/:id/publish`. */
+export type PublishResult = {
+  id: string;
+  status: "PUBLISHED";
+  formType: FormType;
+  publicSlug: string | null;
+  publicUrl: string | null;
 };
 
 export type FormSubmissionRow = {
@@ -112,6 +115,10 @@ export type AutofillResult = {
 
 export function listFormSchemas() {
   return getJson<NoroFormSchema[]>("/noroform/schemas");
+}
+
+export function getFormSchema(schemaId: string) {
+  return getJson<NoroFormSchema>(`/noroform/schemas/${schemaId}`);
 }
 
 export function createFormSchema(body: {
@@ -169,6 +176,20 @@ export function autofillForm(
 
 export function deleteFormSchema(schemaId: string) {
   return deleteJson<{ deleted: boolean }>(`/noroform/schemas/${schemaId}`);
+}
+
+/** DRAFT → PUBLISHED; derives the public slug for `EXTERNAL_PUBLIC` forms. */
+export function publishFormSchema(schemaId: string) {
+  return postJson<PublishResult>(`/noroform/schemas/${schemaId}/publish`, {});
+}
+
+/** Records strictly linked to this form (proxied to NoroData). */
+export function listFormResults(schemaId: string, params: { page?: number; limit?: number } = {}) {
+  const qs = new URLSearchParams();
+  if (params.page) qs.set("page", String(params.page));
+  if (params.limit) qs.set("limit", String(params.limit));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return getJson<FormResultsPage>(`/noroform/schemas/${schemaId}/results${suffix}`);
 }
 
 export const FIELD_TYPE_LABELS: Record<FormFieldType, string> = {

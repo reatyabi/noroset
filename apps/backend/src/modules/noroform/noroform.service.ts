@@ -1,8 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import {
   agentModuleTriggers,
+  norodataRecords,
   norodataTables,
   noroformSchemas,
   noroformSubmissions,
@@ -18,7 +19,8 @@ import {
   parseColumns,
   readColumnsSchema,
   writeColumnsSchema,
-} from "../norodata/schema";
+} from "../core/column-schema";
+import { deriveFormSlug, publicFormUrl } from "../core/public-slug";
 import {
   DEFAULT_MULTIMODAL_CONFIG,
   deriveTrackingCode,
@@ -32,12 +34,13 @@ import {
   type DigitalReceipt,
   type FormField,
   type FormMultimodalConfig,
+  type FormStatus,
 } from "./form-fields";
 import { findFormTemplate } from "./form-templates";
 
 export interface CreateSchemaBody {
   title: string;
-  status: "DRAFT" | "PUBLISHED";
+  status: FormStatus;
   fieldsSchema: FormField[];
   multimodalConfig: FormMultimodalConfig;
   linkedTableId?: string | null;
@@ -47,7 +50,7 @@ export interface CreateSchemaBody {
 
 export interface UpdateSchemaBody {
   title?: string;
-  status?: "DRAFT" | "PUBLISHED";
+  status?: FormStatus;
   fieldsSchema?: FormField[];
   multimodalConfig?: Partial<FormMultimodalConfig>;
   linkedTableId?: string | null;
@@ -112,9 +115,13 @@ export class NoroFormService {
           fieldsSchema: parseFieldsSchema(row.fieldsSchema),
           multimodalConfig: config,
           status: parseFormStatus(row.status),
+          formType: config.formType,
           visibility: config.visibility,
           voiceAiEnabled: config.voiceAiEnabled,
           visionOcrEnabled: config.visionOcrEnabled,
+          // Slice 11: derived public-gateway address (`/f/<slug>`).
+          publicSlug: deriveFormSlug(row.id),
+          publicUrl: publicFormUrl(row.id),
           submissionCount: Number(row.submissionCount ?? 0),
         };
       });
@@ -150,6 +157,13 @@ export class NoroFormService {
 
       return this.readSchema(tx, ctx.tenantId, schemaId);
     });
+  }
+
+  /** Single schema lookup (deep-linkable `/form/builder/[id]` and `/form/results/[id]`). */
+  async getSchema(ctx: SecurityContext, schemaId: string) {
+    return this.databaseService.withTenantTransaction(ctx, (tx) =>
+      this.readSchema(tx, ctx.tenantId, schemaId),
+    );
   }
 
   /** Updates a schema and auto-syncs its companion table / ON_CAPTURE trigger. */
@@ -392,6 +406,109 @@ export class NoroFormService {
   }
 
   // -------------------------------------------------------------------------
+  // Publication & results
+  // -------------------------------------------------------------------------
+
+  /**
+   * Publishes a DRAFT form. `EXTERNAL_PUBLIC` forms get their deterministic
+   * public slug (the "external hash") derived from the immutable schema UUID —
+   * no tenant IDs are ever exposed.
+   */
+  async publishSchema(ctx: SecurityContext, schemaId: string) {
+    return this.databaseService.withTenantTransaction(ctx, async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: noroformSchemas.id,
+          status: noroformSchemas.status,
+          multimodalConfig: noroformSchemas.multimodalConfig,
+        })
+        .from(noroformSchemas)
+        .where(eq(noroformSchemas.id, schemaId))
+        .limit(1);
+      if (!existing) throw new NotFoundException("فرم موردنظر یافت نشد.");
+
+      const status = parseFormStatus(existing.status);
+      if (status === "ARCHIVED") {
+        throw new BadRequestException("فرم بایگانی‌شده قابل انتشار نیست.");
+      }
+
+      await tx.update(noroformSchemas).set({ status: "PUBLISHED" }).where(eq(noroformSchemas.id, schemaId));
+
+      const config = parseMultimodalConfig(existing.multimodalConfig);
+      return {
+        id: existing.id,
+        status: "PUBLISHED" as const,
+        formType: config.formType,
+        publicSlug: config.formType === "EXTERNAL_PUBLIC" ? deriveFormSlug(existing.id) : null,
+        publicUrl: config.formType === "EXTERNAL_PUBLIC" ? publicFormUrl(existing.id) : null,
+      };
+    });
+  }
+
+  /**
+   * Lists records strictly linked to this form — proxied to NoroData through
+   * `@noroset/db` table objects (logical `linked_table_id` → `norodata_records`),
+   * never through a cross-spoke service import.
+   */
+  async listResults(
+    ctx: SecurityContext,
+    schemaId: string,
+    query: { page?: number; limit?: number },
+  ) {
+    const page = Math.max(1, query.page ?? 1);
+    const limit = Math.max(1, Math.min(100, query.limit ?? 25));
+
+    return this.databaseService.withTenantTransaction(ctx, async (tx) => {
+      const [schema] = await tx
+        .select({ id: noroformSchemas.id, linkedTableId: noroformSchemas.linkedTableId })
+        .from(noroformSchemas)
+        .where(eq(noroformSchemas.id, schemaId))
+        .limit(1);
+      if (!schema) throw new NotFoundException("فرم موردنظر یافت نشد.");
+
+      if (!schema.linkedTableId) {
+        return { items: [], page, limit, total: 0, totalPages: 0 };
+      }
+
+      const where = and(
+        eq(norodataRecords.tenantId, ctx.tenantId),
+        eq(norodataRecords.tableId, schema.linkedTableId),
+      );
+
+      const [totalRow] = await tx.select({ total: count() }).from(norodataRecords).where(where);
+      const total = Number(totalRow?.total ?? 0);
+
+      const rows = await tx
+        .select({
+          id: norodataRecords.id,
+          data: norodataRecords.data,
+          version: norodataRecords.version,
+          createdAt: norodataRecords.createdAt,
+          updatedAt: norodataRecords.updatedAt,
+        })
+        .from(norodataRecords)
+        .where(where)
+        .orderBy(desc(norodataRecords.createdAt))
+        .limit(limit)
+        .offset((page - 1) * limit);
+
+      return {
+        items: rows.map((r) => ({
+          id: r.id,
+          data: r.data,
+          version: r.version,
+          createdAt: r.createdAt.toISOString(),
+          updatedAt: r.updatedAt.toISOString(),
+        })),
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      };
+    });
+  }
+
+  // -------------------------------------------------------------------------
   // Internals
   // -------------------------------------------------------------------------
 
@@ -511,10 +628,14 @@ export class NoroFormService {
       fieldsSchema: parseFieldsSchema(row.fieldsSchema),
       multimodalConfig: config,
       status: parseFormStatus(row.status),
+      formType: config.formType,
       visibility: config.visibility,
       voiceAiEnabled: config.voiceAiEnabled,
       visionOcrEnabled: config.visionOcrEnabled,
       linkedTableIsShadow,
+      // Slice 11: the deterministic public-gateway address for this form.
+      publicSlug: deriveFormSlug(row.id),
+      publicUrl: publicFormUrl(row.id),
       submissionCount: 0,
     };
   }
@@ -583,13 +704,7 @@ export class NoroFormService {
       result.fieldsSchema = fields;
     }
     if (body.multimodalConfig !== undefined && typeof body.multimodalConfig === "object") {
-      const rawConfig = body.multimodalConfig as Record<string, unknown>;
-      result.multimodalConfig = {
-        ...parseMultimodalConfig(rawConfig),
-        ...(rawConfig.visibility === "INTERNAL" || rawConfig.visibility === "PUBLIC_N8L"
-          ? { visibility: rawConfig.visibility }
-          : {}),
-      };
+      result.multimodalConfig = parseMultimodalConfig(body.multimodalConfig as Record<string, unknown>);
     }
 
     return result;

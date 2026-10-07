@@ -10,9 +10,19 @@
     "db:generate": "npm run db:generate -w @noroset/db",
     "db:migrate": "npm run db:migrate -w @noroset/db",
     "seed:dev-admin": "node ./scripts/seed-dev-super-admin.mjs",
+    "seed:system-tenant": "node ./scripts/seed-system-tenant.mjs",
+    "verify:positions": "node ./scripts/verify-positions.mjs",
+    "verify:slice-9": "node ./scripts/verify-slice-9.mjs",
+    "verify:slice-11": "node ./scripts/verify-slice-11.mjs",
+    "verify:platform-os": "node ./scripts/verify-platform-os.mjs",
+    "verify:slice-13": "node ./scripts/verify-slice-13.mjs",
+    "verify:slice-14": "node ./scripts/verify-slice-14.mjs",
+    "verify:slice-15": "node ./scripts/verify-slice-15.mjs",
     "test:smoke": "node ./scripts/smoke.mjs"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1145.0",
+    "@aws-sdk/s3-request-presigner": "^3.1145.0",
     "@nestjs/common": "11.1.27",
     "@nestjs/core": "11.1.27",
     "@nestjs/platform-express": "11.1.27",
@@ -33,4 +43,3 @@
     "typescript": "5.9.3"
   }
 }
-

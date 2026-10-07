@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import { createOrganization, createWorkspace } from "@/lib/norocore-api";
 
 /** Latin slug preview used in `<bdi>` hints (the backend normalizes the rest). */
@@ -157,11 +158,15 @@ export function CreateWorkspaceDialog({
   orgSlug,
   orgName,
   onCreated,
+  label = "افزودن فضای کاری جدید در این کسب‌وکار",
+  variant = "primary",
 }: {
   orgId: string | null;
   orgSlug?: string;
   orgName?: string;
   onCreated?: () => void;
+  label?: string;
+  variant?: "primary" | "text";
 }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<DialogState>(INITIAL);
@@ -200,10 +205,15 @@ export function CreateWorkspaceDialog({
     <Dialog open={open} onOpenChange={(next) => { setOpen(next); if (!next) setState(INITIAL); }}>
       <DialogTrigger
         disabled={!orgId}
-        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#0b57d0] px-3 text-xs font-semibold text-white transition-colors hover:bg-[#0842a0] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-500 dark:text-zinc-950 dark:hover:bg-blue-400"
+        className={cn(
+          "inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+          variant === "text"
+            ? "text-zinc-500 hover:bg-slate-200/70 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800/60 dark:hover:text-zinc-200"
+            : "bg-[#0b57d0] text-white hover:bg-[#0842a0] dark:bg-blue-500 dark:text-zinc-950 dark:hover:bg-blue-400",
+        )}
       >
         <Plus className="size-3.5" aria-hidden="true" />
-        افزودن فضای کاری جدید در این کسب‌وکار
+        {label}
       </DialogTrigger>
 
       <DialogContent>

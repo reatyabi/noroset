@@ -12,6 +12,8 @@ import { NoroFlowModule } from './modules/noroflow/noroflow.module';
 import { NoroFileModule } from './modules/norofile/norofile.module';
 import { NoroLinkModule } from './modules/norolink/norolink.module';
 import { NoroReportModule } from './modules/nororeport/nororeport.module';
+import { PlatformModule } from './modules/platform/platform.module';
+import { RealtimeModule } from './modules/realtime/realtime.module';
 
 @Module({
   imports: [
@@ -25,7 +27,10 @@ import { NoroReportModule } from './modules/nororeport/nororeport.module';
     NoroFileModule,
     NoroLinkModule,
     NoroReportModule,
+    PlatformModule,
+    RealtimeModule,
   ],
+
   controllers: [AppController],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: RequestLoggingInterceptor },

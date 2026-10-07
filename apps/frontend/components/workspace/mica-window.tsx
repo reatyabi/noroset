@@ -2,43 +2,25 @@ import type { ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-import type { ModuleMeta } from "./modules";
-
 /**
- * Layer 1 of the workspace (DS §3.1): a standalone Windows 11 Mica window with
- * a Window Titlebar (`—`, `□`, `✕`) and a colored module logo badge.
+ * Layer 1 of the workspace (DS §3.1, v3.3): the module's **fluid surface**.
+ *
+ * The legacy chrome (Window Titlebar `— □ ✕` + module logo badge + `<h1>`) is
+ * gone: the module body spans the full width/height of the desktop canvas with
+ * zero nested card boundaries. Any module-level title/actions are owned by the
+ * module itself via a background-less in-surface header (e.g. `NoroFormHeader`),
+ * and there is no global top Suite Bar in the workspace shell.
  */
-export function MicaWindow({
-  module,
-  children,
-  className,
-}: {
-  module: ModuleMeta;
-  children: ReactNode;
-  className?: string;
-}) {
-  const Icon = module.icon;
+export function MicaWindow({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <section
+      data-layer="module-surface"
       className={cn(
-        "win11-mica-window flex min-h-[60vh] flex-col overflow-hidden rounded-xl border border-white/75 bg-zinc-100/80 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-zinc-900/80 dark:shadow-black/60",
+        "win11-mica-window flex min-h-[70vh] w-full flex-col gap-5 px-4 py-5 sm:px-6 sm:py-6",
         className,
       )}
     >
-      <header className="flex items-center justify-between border-b border-white/60 bg-white/40 px-3 py-2 dark:border-white/10 dark:bg-black/20">
-        <div className="flex items-center gap-2">
-          <span className={cn("grid size-6 place-items-center rounded text-white", module.badgeClass)}>
-            <Icon className="size-3.5" aria-hidden="true" />
-          </span>
-          <h1 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{module.title}</h1>
-        </div>
-        <div className="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400" aria-hidden="true">
-          <span className="grid size-6 place-items-center text-xs">—</span>
-          <span className="grid size-6 place-items-center border border-white/60 text-xs dark:border-white/10">□</span>
-          <span className="grid size-6 place-items-center text-xs">✕</span>
-        </div>
-      </header>
-      <div className="flex-1 p-4 sm:p-5">{children}</div>
+      {children}
     </section>
   );
 }

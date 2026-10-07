@@ -6,7 +6,7 @@ import {
   type SecurityContext,
   withTenantTransaction,
 } from '@noroset/db';
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
@@ -18,6 +18,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     const { db, pool } = createDatabase();
     this.db = db;
     this.pool = pool;
+  }
+
+  /**
+   * Checks out a dedicated client from the shared pool for a long-lived
+   * PostgreSQL `LISTEN` connection (used by the real-time engine). The caller
+   * MUST release it back with `client.release()` when done.
+   */
+  async connectRealtimeClient(): Promise<PoolClient> {
+    return this.pool.connect();
   }
 
   async onModuleInit() {

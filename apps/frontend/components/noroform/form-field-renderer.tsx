@@ -10,6 +10,7 @@ import {
   CitySelectorProvince,
 } from "@/components/ui/city-selector";
 import { DatePicker } from "@/components/ui/date-picker";
+import { FileUploader } from "@/components/ui/file-uploader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MobileNumberInput } from "@/components/ui/mobile-number-input";
@@ -107,12 +108,12 @@ export function FormFieldRenderer({
         );
       case "file":
         return (
-          <Input
+          <FileUploader
             id={id}
-            type="file"
-            onChange={(e) => onChange(e.target.files?.[0]?.name ?? "")}
+            value={value}
+            onChange={onChange}
             disabled={disabled}
-            className="min-h-10"
+            label={field.placeholder}
           />
         );
       case "currency_irr":

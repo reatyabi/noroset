@@ -54,19 +54,36 @@ Noroset strictly separates the **internal `NoroLink` builder/studio** (inside th
 Each of the 3 isolated surfaces supports both **Light (`.light`)** and **Dark (`.dark`)** modes:
 
 ### 3.1 Surface 1: Core & Workspace (`data-surface="workspace"` — `app/(workspace)`)
-- **Structural Hierarchy (Windows 11 Desktop + Layered Cards, No Mother Window):**
+- **Structural Hierarchy (Windows 11 Desktop + Fluid Module Surfaces, No MICA Card Boundaries):**
   - **Layer 0 (Desktop Wallpaper):** Customizable desktop background (`tenants.branding_tokens.wallpaper`) with top **Desktop Suite Bar** and bottom **Windows 11 Taskbar**. Never wrap the workspace in a single "Mother Window".
-  - **Layer 1 (Independent Module Mica Windows):** Each module is a standalone Windows 11 Mica window (`win11-mica-window`) with Window Titlebar (`—`, `□`, `✕`) and supports **Snap Layouts**.
-  - **Layer 2 (Internal Solid Cards):** Functional sections inside a module window sit on elevated solid `<Card />` layers (`win11-card`), and nested items sit on `win11-nested-card`.
+  - **Layer 1 (Fluid Module Surface — `win11-mica-window`):** The active module renders edge-to-edge inside the desktop canvas as a **borderless, shadowless, un-rounded fluid surface** (`win11-mica-window` behaves as a layout container, not a card). The legacy Window Titlebar (`—`, `□`, `✕`) inside the module body is **removed**. The surface spans full available width (`w-full`) and height (`flex-1`, `min-h-[70vh]` floor) with padding carried by the surface itself (`px-4 py-5 sm:px-6 sm:py-6`), never by a wrapper card.
+  - **Layer 2 (Internal Solid Cards — `win11-card`):** **Only for repeated, bounded entities** (KPI tiles, record lists, chart panels, entity rows). Never use `win11-card` as an outer bounding wrapper around a whole module view or tab body — that reintroduces the removed MICA boundary.
+  - **Layer 3 (Nested Grouping — `win11-nested-card`):** Reserved strictly for genuine sub-grouping inside a Layer 2 card (stage list items, per-column rows, drill-down blocks).
+- **Active Module Branding Lives in the Suite Bar (v3.3 rule):**
+  - The active module's **colored logo badge + Persian title + quick metadata** (route path, record/task counters, SLA status) MUST render inside the top **Desktop Suite Bar**, immediately next to the tenant/workspace switcher — never inside a module-body card header.
+  - **Structure:** `[Suite Bar] = [ Workspace Switcher (Business → Workspace) ] | [ Active Module Badge + Title + LTR route ] … [ tenant tagline / actions ]`.
+  - The active module is derived from the route (`pathname.startsWith(m.href)`, longest-match wins) and updates instantly on navigation; the switcher's `Skeleton` occupies the same geometry (`h-4 w-32`) so `CLS = 0` during hierarchy load.
+  - The bottom **Taskbar** keeps the module launcher role (icon + label, `aria-label` preserved); it is a switcher, not the primary branding surface.
 - **Identity Discipline (Google Workspace + M365 Hybrid):**
   - **Unified Primary Action:** All primary buttons across all 5 modules use a single unified blue (`#0B57D0` in light, `#3B82F6` in dark) so semantic status colors never clash.
-  - **Module Differentiation:** Strictly via colored module logo badges in the window titlebar and taskbar (`NoroCore`: `bg-zinc-600`, `NoroFile`: `bg-amber-600` (free core utility), `NoroForm`: `bg-purple-600`, `NoroData`: `bg-emerald-600`, `NoroFlow`: `bg-sky-600`, `NoroLink` Studio: `bg-teal-600`, `NoroReport`: `bg-indigo-600`).
+  - **Module Differentiation:** Strictly via colored module logo badges in the **Suite Bar** (active module) and the **Taskbar** (launcher): `NoroCore`: `bg-zinc-600`, `NoroFile`: `bg-amber-600` (free core utility), `NoroForm`: `bg-purple-600`, `NoroData`: `bg-emerald-600`, `NoroFlow`: `bg-sky-600`, `NoroLink` Studio: `bg-teal-600`, `NoroReport`: `bg-indigo-600`.
   - **Tenant Differentiation:** Render tenant logo and name (`tenants.branding_tokens`) strictly inside the Top Desktop Suite Bar pill.
+- **Suite Bar Geometry:** `sticky top-0 z-20`, `min-h-12`, `flex-wrap items-center justify-between gap-x-3 gap-y-2` (the row wraps instead of truncating branding on narrow viewports), `px-4 py-1.5`, `border-b border-white/75 bg-zinc-100/80 backdrop-blur-2xl` / `dark:border-white/10 dark:bg-zinc-900/80`. Any technical identifier in the bar (route, slug) MUST be wrapped in `<bdi dir="ltr" className="font-mono tabular-nums">`.
+- **Module Surface Contract:** Root element MUST be `<section data-layer="module-surface" className="win11-mica-window ...">`; the shell `<main>` owns the Taskbar rail gutter (`flex w-full flex-1 flex-col pe-14`) so module surfaces receive the full remaining width. The **viewport** — never an inner `<main>` scroller — owns the workspace's vertical scroll: with the root `<html>` pinned to `dir="ltr"`, that scrollbar is painted at the **window's right edge, outside the docked right sidebar**, while the sidebar (`sticky top-0 h-screen`) stays pinned and the module content scrolls under it. Never turn `<main>` into an `overflow-y-auto` container (it re-inserts the scrollbar in the gap between the sidebar and the content) and never add `overflow-x: hidden` to `<body>` (it creates a scrollport that never scrolls and silently disables `sticky`).
+
+#### Rule DS-07: No Outer MICA Card Boundaries (Full-Space Utilization)
+1. **FORBIDDEN:** Wrapping a module view, module page, or module tab body in `win11-card`, or any `border` + `rounded-*` + `shadow-*` + backdrop-blur composition that reconstructs a window frame.
+2. **FORBIDDEN:** Re-adding an in-body Window Titlebar (`—` `□` `✕`) or a duplicated module `<h1>` inside the module surface — the Suite Bar owns module identity.
+3. **MANDATORY:** Inter-section spacing uses `gap-*` on a flex column (`flex flex-col gap-4`/`gap-5`) — never `mt-*`/`mb-*` chains and never physical `ml/mr/pl/pr`.
+4. **PERMITTED:** `win11-card` / `win11-nested-card` **only** for genuinely repeated or bounded entities. When used, they group content **inside** the fluid surface and must not span the entire surface as a single bounding box.
+5. **Split-pane modules** (`NoroData`, `NoroFlow`, `NoroForm`) keep their column grids inside the fluid surface (`grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]`) — the sidebar and main pane are the Layer 2 boundaries, not an outer card.
+6. **Per-module application:** remove the outer `win11-card` and keep `window` semantics only via the fluid surface — `NoroCore` (KPI grid, tenant/governance panels), `NoroFile` (two-column read-only drive + org documents), `NoroForm` (schema sidebar + studio), `NoroData` (table sidebar + view tabs), `NoroFlow` (tab bar + inbox/studio/radar), `NoroLink` (connections + n8l link-box + cursor logs), `NoroReport` (tab bar + overview/builder/diagnostics). In every case the module's own error/notice/`shadow-locked` alerts remain the first children of the fluid surface and MUST NOT be nested inside a card.
+7. **Loading skeletons** must mirror the fluid geometry (`h-full w-full` blocks or the same grid template) so the removal of the card frame introduces **zero CLS**.
 
 | Token Role (`workspace`) | Light Mode (`.light`) Classes / Values | Dark Mode (`.dark`) Classes / Values |
 | :--- | :--- | :--- |
 | **Layer 0: Desktop Canvas** | Light scenic/mesh wallpaper (`bg-slate-200`) | Dark carbon/aurora wallpaper (`dark:bg-zinc-950`) |
-| **Layer 1: Module Mica Window** | `bg-zinc-100/80 backdrop-blur-2xl border-white/75 shadow-2xl` | `dark:bg-zinc-900/80 backdrop-blur-2xl dark:border-white/10 dark:shadow-black/60` |
+| **Layer 1: Fluid Module Surface (`win11-mica-window`)** | **Borderless / shadowless / square** (`w-full flex-1 px-4 py-5 sm:px-6 sm:py-6`); no `border`, `shadow`, or `rounded` | Same — no border, no shadow, no radius; inherits the canvas |
 | **Layer 2: Internal Card (`win11-card`)** | `bg-white border-zinc-200/80 text-zinc-900 shadow-2xs` | `dark:bg-zinc-900 dark:border-zinc-800 dark:text-zinc-100` |
 | **Layer 3: Nested Card (`win11-nested`)** | `bg-slate-50 border-zinc-200/60 text-zinc-700` | `dark:bg-zinc-950/90 dark:border-zinc-800/80 dark:text-zinc-300` |
 | **Unified Primary CTA** | `bg-[#0b57d0] hover:bg-[#0842a0] text-white` | `dark:bg-blue-500 dark:hover:bg-blue-400 dark:text-zinc-950 font-semibold` |
@@ -104,7 +121,7 @@ All pagination, filtering, sorting, and multi-window workspace layouts MUST be s
 | :--- | :--- | :--- | :--- |
 | **`workspace` Tables & Inboxes**<br>(`NoroData`, `NoroFlow` Inbox) | **Window Status-Bar Pagination:** Dock `@persianlabsui/pagination` inside the bottom footer of the Mica window + Page Size `<Select />` (`25 / 50 / 100`) + total record counter (`نمایش ۱–۲۵ از ۱,۴۸۰ رکورد`). | **Stacked Cards + "Load More":** Hide numbered page buttons. Render stacked summary `<Card />` items with a full-width `min-h-11` **"مشاهده ۲۵ رکورد بعدی"** button or `IntersectionObserver` skeleton. | `?page=1&limit=25&sort=created_at.desc&q=...` |
 | **`workspace` High-Volume Partitioned Logs**<br>(`NoroLink` Studio Logs, `ai_audit_logs`) | **Cursor-Based Keyset Pagination:** "جدیدتر / قدیمی‌تر" (`<PaginationPrevious />` / `<PaginationNext />`) + live auto-refresh toggle. Never use `OFFSET` on partitioned log tables. | Infinite scroll list with sticky top time-range filter chip (`۱ ساعت اخیر`, `امروز`). | `?cursor=eyJ...&limit=50&status=ERROR` |
-| **`workspace` Multi-Window Snap Layout** | Persist open/snapped module windows and active window focus in the URL so refreshing or sharing a link restores the exact Windows 11 Snap Layout. | Automatically renders only the `focus` module in the full-screen mobile shell. | `?apps=noroflow,norodata&focus=noroflow` |
+| **`workspace` Module Focus & Density** | Persist the `focus` module in the URL so refreshing or sharing a link re-opens the exact module surface (v3.3: one full-bleed surface at a time — no split multi-window shells). | Automatically renders only the `focus` module in the full-screen mobile shell. | `?focus=noroflow` |
 | **`n8l` Public Link-Box**<br>(`app/n8l/[tenantSlug]`) | **Category Filter Pills + Instant Search:** URL-synced group tabs (`همه لینک‌ها`, `فرم‌های عمومی`, `پشتیبانی`, `ورود پرسنل`) + **"نمایش لینک‌های بیشتر"** if a category exceeds 12 links. | Horizontal swipeable category pills + vertical touch link-cards (`min-h-14`). | `?group=forms&q=...` |
 | **`marketing` Marketplace & Articles**<br>(`app/(marketing)/marketplace`) | **SEO-Crawlable Numbered Pagination:** `@persianlabsui/pagination` using real `<a href="?page=2">` links + category filter pills. | Simplified `<PaginationPrevious />` + `صفحه ۲ از ۸` + `<PaginationNext />` (`min-h-11`). | `?category=finance&page=2` |
 
@@ -122,7 +139,7 @@ All pagination, filtering, sorting, and multi-window workspace layouts MUST be s
 | **Badge / Pill Sizing** | `px-2.5 py-1 text-xs` | `px-1.5 py-0.5 text-[11px]` |
 
 ### Rule DS-06: Desktop (`>= 1024px`) vs. Mobile (`< 768px`) Adaptation
-- **Workspace on Desktop:** Multi-window Windows 11 **Snap Layout** over desktop wallpaper + floating bottom Taskbar.
+- **Workspace on Desktop:** One **fluid, full-bleed module surface** (`win11-mica-window`, no card frame — Rule DS-07) occupying the desktop canvas above the floating bottom Taskbar; the active module's badge/title sits in the Suite Bar. Multi-window Snap Layouts are **not** part of the current standard (a single focused module surface per view).
 - **Workspace on Mobile (`< 768px`):** Collapses into a **Single-App Full-Screen Mobile Shell (`min-h-[100dvh]`)** with sticky top App Bar, fixed bottom 5-slot Navigation Bar (`pb-[env(safe-area-inset-bottom)]`), and forced `comfortable` touch targets (`min-h-11`).
 - **Dialogs & Pickers on Mobile:** Automatically render inside a swipeable bottom `<Drawer />` (`@persianlabsui/drawer` or `<Sheet side="bottom" />`).
 
@@ -164,6 +181,7 @@ Every component across `workspace`, `marketing`, and `n8l` MUST implement all 6 
 
 ### DeepSeek Pre-Output Checklist (Verify Before Emitting Code)
 - [ ] **Zero-Auth `n8l` Isolation:** Are public Link-Box pages placed strictly inside `app/n8l/[tenantSlug]` with zero imports from `(workspace)` or auth/session providers, and do links pointing to the workspace perform a plain redirect so the workspace handles its own authentication?
+- [ ] **No Outer MICA Card Boundaries (DS-07):** Does the module view render as one borderless/shadowless `data-layer="module-surface"` surface (`w-full flex-1`), with `win11-card`/`win11-nested-card` used only for repeated or bounded entities, and is the active module's badge/title mounted in the Suite Bar rather than an in-body `<h1>`?
 - [ ] **Surface & Theme Parity:** Did I apply the exact rules for the target surface (`workspace`, `marketing`, `n8l`) in both `.light` and `.dark` modes?
 - [ ] **URL-Driven Pagination & Responsive Viewports:** Is pagination synced with URL query parameters (ASCII in URL, Persian `tabular-nums` in UI) and adapted for Desktop vs. Mobile?
 - [ ] **Content-Driven Component Choice:** Did I choose the right `@persianlabsui` component based on cardinality and data type (`date-picker`, `bank-input`, `city-selector`, `qr-code`, `pagination`, `message`)?

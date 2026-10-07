@@ -8,12 +8,20 @@ const N8L_HOST_SUFFIX = ".n8l.ir";
 
 /** Workspace routes protected by the tenant auth guard. */
 const WORKSPACE_PREFIXES = [
-  "/norocore",
-  "/noroform",
-  "/norodata",
-  "/noroflow",
-  "/norolink",
-  "/nororeport",
+  "/core",
+  "/form",
+  "/data",
+  "/flow",
+  "/link",
+  "/report",
+  "/file",
+  /**
+   * `/platform` is an INDEPENDENT top-level route (outside the `(workspace)`
+   * group) — it is listed here only so the edge guard still requires a session
+   * cookie before the SuperAdmin panel is reached. The authoritative
+   * `SUPER_ADMIN` check lives in the backend `PlatformStudioService`.
+   */
+  "/platform",
 ];
 
 function matches(pathname: string, prefixes: string[]): boolean {
@@ -60,6 +68,12 @@ export function middleware(request: NextRequest) {
 
   // DS-03 (1): the explicit `/n8l/*` path is the public Link-Box — zero auth.
   if (matches(pathname, ["/n8l"])) {
+    return NextResponse.next();
+  }
+
+  // Slice 11 (Pillar 2): `/f/<derived-slug>` is the public external submission
+  // form — zero auth, zero workspace coupling, exactly like `/n8l`.
+  if (matches(pathname, ["/f"])) {
     return NextResponse.next();
   }
 

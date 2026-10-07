@@ -32,7 +32,7 @@ export function HireAgentButton({ slug }: { slug: string }) {
       }
       await hireAgent(slug);
       setMessage("ایجنت با موفقیت استخدام شد. در حال انتقال به فضای کاری…");
-      setTimeout(() => router.push("/norocore"), 900);
+      setTimeout(() => router.push("/core"), 900);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         router.push("/auth?mode=password&next=%2Fmarketplace");

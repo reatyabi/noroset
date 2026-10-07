@@ -1,4 +1,4 @@
-import { getJson, patchJson, postJson } from "@/lib/auth-client";
+import { deleteJson, getJson, patchJson, postJson } from "@/lib/auth-client";
 
 export type CreditWallet = {
   wallet: { balance: number; starterCredits: number };
@@ -155,6 +155,75 @@ export function listTenantMembers() {
 export function addTenantMember(body: AddMemberInput) {
   return postJson<{ member: TenantMemberView; createdUser: boolean }>("/core/members", body);
 }
+
+// ---------------------------------------------------------------------------
+// Organizational positions (`پست سازمانی`) — Vertical Slice 8
+//
+// A position is a real human membership that may be EMPTY (a "ghost" seat), so
+// NoroFlow can assign stage tasks to it before any human accepts the seat.
+// ---------------------------------------------------------------------------
+
+/** Lifecycle of an organizational position (`permissions.inviteStatus`). */
+export type PositionInviteStatus = "OPEN" | "INVITED" | "FILLED";
+
+export type PositionView = {
+  /** `tenant_memberships.id` — the id `noroflow_tasks` stores as assignee. */
+  id: string;
+  title: string;
+  roleName: string;
+  /** `true` while the seat has no accepted human holder. */
+  isGhost: boolean;
+  inviteStatus: PositionInviteStatus;
+  inviteEmail: string | null;
+  /** Opaque, non-secret invite token. */
+  inviteToken: string | null;
+  holderName: string;
+  holderEmail: string | null;
+  membershipStatus: string;
+  monthlyCreditLimit: number;
+  createdAt: string;
+};
+
+export type CreatePositionInput = {
+  title: string;
+  roleName: MemberRole;
+  inviteEmail?: string;
+  monthlyCreditLimit: number;
+};
+
+export type InvitePositionInput = {
+  email: string;
+  fullName?: string;
+};
+
+export type AssignPositionInput = InvitePositionInput;
+
+export function listPositions() {
+  return getJson<PositionView[]>("/core/positions");
+}
+
+export function createPosition(body: CreatePositionInput) {
+  return postJson<PositionView>("/core/positions", body);
+}
+
+export function inviteToPosition(id: string, body: InvitePositionInput) {
+  return postJson<PositionView>(`/core/positions/${id}/invite`, body);
+}
+
+export function assignPosition(id: string, body: AssignPositionInput) {
+  return postJson<PositionView>(`/core/positions/${id}/assign`, body);
+}
+
+/** Soft-deletes a position (`status = 'REVOKED'`); never a hard delete. */
+export function revokePosition(id: string) {
+  return deleteJson<PositionView>(`/core/positions/${id}`);
+}
+
+export const positionStatusLabels: Record<PositionInviteStatus, string> = {
+  OPEN: "غیرفعال (بدون متصدی)",
+  INVITED: "دعوت‌شده",
+  FILLED: "متصدی دارد",
+};
 
 export const aiTierLabels: Record<AiTierAccess, string> = {
   NONE: "غیرفعال",

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query, Req, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Param, Post, Query, Req, UseGuards } from "@nestjs/common";
 import { AuthenticatedRequest, SessionGuard } from "../core/auth/session.guard";
 import { NoroLinkService } from "./norolink.service";
 
@@ -38,5 +38,38 @@ export class NoroLinkController {
   updateN8lLinks(@Body() raw: unknown, @Req() req: AuthenticatedRequest) {
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     return this.service.updateN8lLinks(req.securityContext!, raw);
+  }
+
+  // --- NoroLink Studio (Slice 11, Pillar 4) ---------------------------------
+
+  /** Endpoints + webhooks with secret NAMES and masked previews only. */
+  @Get("studio")
+  listStudio(@Req() req: AuthenticatedRequest) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return this.service.listStudio(req.securityContext!);
+  }
+
+  @Post("endpoints/save")
+  saveEndpoint(@Body() raw: unknown, @Req() req: AuthenticatedRequest) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return this.service.saveEndpoint(req.securityContext!, raw);
+  }
+
+  @Post("endpoints/:id/delete")
+  deleteEndpoint(@Param("id") id: string, @Req() req: AuthenticatedRequest) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return this.service.deleteEndpoint(req.securityContext!, id);
+  }
+
+  @Post("webhooks/save")
+  saveWebhook(@Body() raw: unknown, @Req() req: AuthenticatedRequest) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return this.service.saveWebhook(req.securityContext!, raw);
+  }
+
+  @Post("webhooks/:hookKey/delete")
+  deleteWebhook(@Param("hookKey") hookKey: string, @Req() req: AuthenticatedRequest) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    return this.service.deleteWebhook(req.securityContext!, hookKey);
   }
 }

@@ -90,12 +90,12 @@ export function FormStudio({
           <Badge
             variant="secondary"
             className={
-              schema.visibility === "PUBLIC_N8L"
+              schema.visibility === "EXTERNAL_PUBLIC"
                 ? "bg-blue-500/15 text-blue-700 dark:text-blue-300"
                 : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
             }
           >
-            {schema.visibility === "PUBLIC_N8L" ? "عمومی در n8l" : "داخلی"}
+            {schema.visibility === "EXTERNAL_PUBLIC" ? "عمومی (خارجی)" : "داخلی"}
           </Badge>
         </div>
       </div>

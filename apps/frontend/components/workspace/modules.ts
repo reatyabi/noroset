@@ -10,13 +10,13 @@ import {
 } from "lucide-react";
 
 export type ModuleSlug =
-  | "norocore"
-  | "norofile"
-  | "noroform"
-  | "norodata"
-  | "noroflow"
-  | "norolink"
-  | "nororeport";
+  | "core"
+  | "file"
+  | "form"
+  | "data"
+  | "flow"
+  | "link"
+  | "report";
 
 export interface ModuleMeta {
   slug: ModuleSlug;
@@ -30,60 +30,60 @@ export interface ModuleMeta {
 
 export const MODULES: ModuleMeta[] = [
   {
-    slug: "norocore",
+    slug: "core",
     title: "نوروکر",
     description: "داشبورد و مدیریت فضای کاری سازمان (هاب نروکر).",
     icon: LayoutDashboard,
     badgeClass: "bg-zinc-600",
-    href: "/norocore",
+    href: "/core",
   },
   {
-    slug: "norofile",
+    slug: "file",
     title: "نوروفایل",
     description: "فایل‌داریو سازمانی: مشاهده‌خوانی جداول و اسناد (رایگان).",
     icon: FolderOpen,
     badgeClass: "bg-amber-600",
-    href: "/norofile",
+    href: "/file",
   },
   {
-    slug: "noroform",
+    slug: "form",
     title: "نوروفرم",
     description: "ساخت و مدیریت فرم‌های سازمانی با ثبت چندوجهی.",
     icon: FileText,
     badgeClass: "bg-purple-600",
-    href: "/noroform",
+    href: "/form",
   },
   {
-    slug: "norodata",
+    slug: "data",
     title: "نورودیتا",
     description: "ذخیره و مدیریت داده‌های عملیاتی (فعال و سایه).",
     icon: Database,
     badgeClass: "bg-emerald-600",
-    href: "/norodata",
+    href: "/data",
   },
   {
-    slug: "noroflow",
+    slug: "flow",
     title: "نوروفلو",
     description: "طراحی و اجرای گردش‌کارها و کارتابل وظایف.",
     icon: GitBranch,
     badgeClass: "bg-sky-600",
-    href: "/noroflow",
+    href: "/flow",
   },
   {
-    slug: "norolink",
+    slug: "link",
     title: "نورولینک",
     description: "اتصال به سرویس‌های خارجی، وب‌هوک و MCP.",
     icon: Link2,
     badgeClass: "bg-teal-600",
-    href: "/norolink",
+    href: "/link",
   },
   {
-    slug: "nororeport",
+    slug: "report",
     title: "نوروریپورت",
     description: "داشبوردهای تصمیم‌گیری و تحلیل ریشه‌ای (RCA).",
     icon: BarChart3,
     badgeClass: "bg-indigo-600",
-    href: "/nororeport",
+    href: "/report",
   },
 ];
 

@@ -6,14 +6,15 @@ import { moduleBySlug } from "./modules";
 import { AgentHireDialog } from "./agent-hire";
 
 /**
- * Generic module window body demonstrating the mandatory `empty` state (DS §7):
+ * Generic module surface body demonstrating the mandatory `empty` state (DS §7):
  * a clear Persian message plus the dual CTA (Manual Create + Marketplace AI Agent).
+ * The module branding itself is rendered by the Suite Bar, not here (DS §3.1).
  */
 export function ModuleWindow({ slug }: { slug: string }) {
   // NOTE: deliberately not named `module` — the bare name shadows the CJS global.
   const currentModule = moduleBySlug(slug);
   return (
-    <MicaWindow module={currentModule}>
+    <MicaWindow>
       <Card className="win11-card h-full border-zinc-200/80 bg-white text-zinc-900 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
         <CardHeader>
           <CardTitle className="text-lg font-black text-foreground">{currentModule.title}</CardTitle>
@@ -32,3 +33,4 @@ export function ModuleWindow({ slug }: { slug: string }) {
     </MicaWindow>
   );
 }
+

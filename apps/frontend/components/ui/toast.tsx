@@ -391,10 +391,12 @@ function Toasts({
   position = "bottom-end",
   dir = "ltr",
   portalProps,
+  viewportClassName,
 }: {
   position?: ToastPosition
   dir?: "ltr" | "rtl"
   portalProps?: ToastPrimitive.Portal.Props
+  viewportClassName?: string
 }) {
   const { toasts } = ToastPrimitive.useToastManager()
   const physicalPosition = resolveToastPosition(position, dir)
@@ -412,7 +414,8 @@ function Toasts({
           "data-[position*=bottom]:bottom-(--toast-inset)",
           "data-[position*=left]:left-(--toast-inset)",
           "data-[position*=right]:right-(--toast-inset)",
-          "data-[position*=center]:left-1/2 data-[position*=center]:-translate-x-1/2"
+          "data-[position*=center]:left-1/2 data-[position*=center]:-translate-x-1/2",
+          viewportClassName,
         )}
       >
         {toasts.map((toastItem) => {
@@ -509,6 +512,8 @@ export interface ToastProviderProps extends ToastPrimitive.Provider.Props {
   /** Which corner the toasts stack in. `start`/`end` follow reading direction. @default "bottom-end" */
   position?: ToastPosition
   portalProps?: ToastPrimitive.Portal.Props
+  /** Extra classes merged onto the toast viewport (e.g. to clear a fixed sidebar). */
+  viewportClassName?: string
 }
 
 function ToastProvider({
@@ -516,6 +521,7 @@ function ToastProvider({
   position = "bottom-end",
   portalProps,
   toastManager: manager = toastManager,
+  viewportClassName,
   ...props
 }: ToastProviderProps) {
   const { dir, anchorRef } = useAmbientDir()
@@ -529,7 +535,7 @@ function ToastProvider({
       >
         {children}
       </span>
-      <Toasts position={position} dir={dir} portalProps={portalProps} />
+      <Toasts position={position} dir={dir} portalProps={portalProps} viewportClassName={viewportClassName} />
     </ToastPrimitive.Provider>
   )
 }

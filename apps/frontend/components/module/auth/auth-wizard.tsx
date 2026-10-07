@@ -17,7 +17,7 @@ import { AuthShell } from "./auth-shell";
 type Mode = "login" | "register";
 
 function safeNext(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("://")) return "/norocore";
+  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("://")) return "/core";
   return value;
 }
 
